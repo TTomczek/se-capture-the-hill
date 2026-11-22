@@ -128,7 +128,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
                 return 3;
             }
 
-            return planetRadius > 20 ? 2 : 1;
+            return planetRadius >= 20 ? 2 : 1;
         }
 
         private static void CreateCaptureBase(
