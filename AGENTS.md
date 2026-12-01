@@ -3,6 +3,7 @@
 ## Project constraints
 
 - This is a Space Engineers mod. Keep mod code compatible with .NET Framework 4.8 and C# 6 unless the project targets are deliberately upgraded.
+- Use the official Space Engineers API. Documentation for it is available here: https://keensoftwarehouse.github.io/SpaceEngineersModAPI/
 - Keep server and client responsibilities explicit: the server owns authoritative gameplay state and validates client requests; client code handles player input and presentation.
 - Organize additions around cohesive features and the existing domain structure. Add focused abstractions when they improve testability or separate changing behavior; avoid speculative frameworks and unnecessary indirection.
 - Treat save data, configuration, and client/server messages as compatibility boundaries. Preserve existing formats where practical; introduce deliberate migrations or coordinated protocol changes when compatibility must change.

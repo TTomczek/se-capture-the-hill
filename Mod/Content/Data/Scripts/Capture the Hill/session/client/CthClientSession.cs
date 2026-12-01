@@ -1,8 +1,8 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.commands;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging;
-using CaptureTheHill.logging;
 using Sandbox.ModAPI;
 using VRage.Game.Components;
 

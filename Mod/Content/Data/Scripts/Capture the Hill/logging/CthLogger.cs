@@ -1,6 +1,4 @@
-﻿using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
-
-namespace CaptureTheHill.logging
+﻿namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging
 {
     public static class CthLogger
     {

@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
-using CaptureTheHill.logging;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using Sandbox.ModAPI;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state

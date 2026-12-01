@@ -6,7 +6,6 @@ using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.constants;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
-using CaptureTheHill.logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using Sandbox.ModAPI;

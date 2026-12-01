@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.client;
-using CaptureTheHill.logging;
 using Sandbox.ModAPI;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging

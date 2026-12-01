@@ -1,5 +1,5 @@
 ﻿using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.constants;
-using CaptureTheHill.logging;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
 {

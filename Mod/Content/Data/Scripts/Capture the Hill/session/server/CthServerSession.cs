@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
-using CaptureTheHill.logging;
 using Sandbox.Game.Entities;
 using Sandbox.ModAPI;
 using VRage.Game.Components;
@@ -20,6 +22,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
         public bool IsServer { get; private set; }
 
         public static CthServerSession Instance { get; private set; }
+
+        public static IDefinitionManagerProvider DefinitionManager { get; private set; } = new GameDefinitionManager();
+        public static IApiGatewayProvider ApiGateway { get; private set; } = new GameApiGateway();
 
         public override void LoadData()
         {
@@ -56,7 +61,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
 
             try
             {
-                CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(planets);
+                List<CthPlanetInfo> planetInfos = CthPlanetInfo.FromIMyEntities(new List<IMyEntity>(planets));
+                CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(planetInfos, DefinitionManager, ApiGateway);
             }
             catch (Exception ex)
             {

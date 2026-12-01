@@ -1,6 +1,6 @@
 ﻿using System;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
-using CaptureTheHill.logging;
 using VRage.Game.Components;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server

@@ -1,10 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using CaptureTheHill.logging;
-using Sandbox.Definitions;
-using Sandbox.Game.Entities;
-using Sandbox.ModAPI;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using VRageMath;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
@@ -61,7 +60,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             return result;
         }
 
-        public static List<Vector3D> GetSurfaceOrientation(Vector3D surfacePoint, Vector3D planetCenter)
+        public static Vector3D[] GetSurfaceOrientation(Vector3D surfacePoint, Vector3D planetCenter)
         {
             Vector3D up = Vector3D.Normalize(surfacePoint - planetCenter);
 
@@ -72,7 +71,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             Vector3D forward = Vector3D.Normalize(Vector3D.Cross(up, reference));
             Vector3D right = Vector3D.Normalize(Vector3D.Cross(forward, up));
 
-            return new List<Vector3D>
+            return new[]
             {
                 forward,
                 up,
@@ -82,42 +81,48 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
 
         public static Vector3D FindCorrectHeightForPositionForDesiredGravity(
             Vector3D surfacePoint,
+            Vector3D planetCenter,
             double targetGravityG,
+            IApiGatewayProvider apiGateway,
             double tolerance = 0.01f
         )
         {
             if (targetGravityG < 0)
                 return surfacePoint;
 
+            // Gravitation nimmt radial nach außen ab, daher entlang der Oberflächennormale nach oben laufen.
+            Vector3D up = Vector3D.Normalize(surfacePoint - planetCenter);
+
             Vector3D testPoint = surfacePoint;
-            float gravityInterference;
-            var gravityAtTestPoint =
-                MyAPIGateway.Physics.CalculateNaturalGravityAt(testPoint, out gravityInterference).Length() / 9.81f;
-            var vectorIncrease = testPoint / (testPoint * 100);
+            double gravityAtTestPoint = apiGateway.CalculateNaturalGravityAtPosition(testPoint) / 9.81;
+            double altitude = 0;
             while (Math.Abs(gravityAtTestPoint - targetGravityG) > tolerance)
             {
-                testPoint += vectorIncrease;
-                gravityAtTestPoint = MyAPIGateway.Physics.CalculateNaturalGravityAt(testPoint, out gravityInterference)
-                    .Length() / 9.81f;
                 if (gravityAtTestPoint < targetGravityG) break;
+
+                // Schrittweite wächst mit der Höhe, damit auch große Höhen effizient erreicht werden.
+                double step = 1 + altitude * 0.5;
+                altitude += step;
+                testPoint += up * step;
+                gravityAtTestPoint = apiGateway.CalculateNaturalGravityAtPosition(testPoint) / 9.81;
             }
 
             return testPoint;
         }
 
-        public static Vector3D AdjustPositionForGroundContact(MyPlanet planet, string prefabSubtypeId,
-            Vector3D position)
+        public static Vector3D AdjustPositionForGroundContact(CthPlanetInfo planetInfo, string prefabSubtypeId,
+            Vector3D position, IDefinitionManagerProvider definitionManager)
         {
-            if (planet == null)
+            if (planetInfo == null)
             {
                 CthLogger.Warning("No planet found, cannot adjust position for ground contact.");
                 return position;
             }
 
-            var def = MyDefinitionManager.Static.GetPrefabDefinition(prefabSubtypeId);
-            if (def == null || def.CubeGrids == null || def.CubeGrids.Length == 0)
+            var def = definitionManager.GetPrefabDefinition(prefabSubtypeId);
+            if (def?.CubeGrids == null || def.CubeGrids.Count == 0)
             {
-                CthLogger.Warning($"Prefab '{prefabSubtypeId}'not found or doesn't contain any grids.");
+                CthLogger.Warning($"Prefab '{prefabSubtypeId}' not found or doesn't contain any grids.");
                 return position;
             }
 
@@ -127,10 +132,10 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             // Unterste Zellenlage (lokal, in Cell-Koordinaten) bestimmen:
             // MyObjectBuilder_CubeBlock.Min ist die minimale Zelle eines (ggf. mehrzelligen) Blocks.
             int minCellY = int.MaxValue;
-            foreach (var b in gridOb.CubeBlocks)
+            foreach (var b in gridOb.Cubes)
             {
-                if (b.Min.Y < minCellY)
-                    minCellY = b.Min.Y;
+                if (b.MinY < minCellY)
+                    minCellY = b.MinY;
             }
 
             if (minCellY == int.MaxValue)
@@ -140,7 +145,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             }
 
             // Oberfläche und Normale anvisieren
-            Vector3D surface = planet.GetClosestSurfacePointGlobal(position);
+            Vector3D surface = planetInfo.GetClosestPointOnSurface(position);
 
             return surface;
         }
