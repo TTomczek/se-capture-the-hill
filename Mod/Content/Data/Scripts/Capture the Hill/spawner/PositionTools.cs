@@ -10,6 +10,10 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
 {
     public static class PositionTools
     {
+        private const int CandidateCount = 4096;
+        private static readonly Random RandomGenerator = new Random();
+        private static readonly object RandomLock = new object();
+
         public static List<Vector3D> GenerateMaxDistanceSurfacePoints(
             Vector3D planetCenter,
             double planetRadius,
@@ -18,46 +22,85 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
         {
             List<Vector3D> result = new List<Vector3D>();
 
+            if (existingPoints == null)
+                existingPoints = new List<Vector3D>();
+
+            if (desiredCount <= existingPoints.Count || desiredCount <= 0)
+                return result;
+
             List<Vector3D> projectedExisting = existingPoints
                 .Select(p => planetCenter + Vector3D.Normalize(p - planetCenter) * planetRadius)
                 .ToList();
 
-            double offset = 2.0 / desiredCount;
-            double increment = Math.PI * (3.0 - Math.Sqrt(5.0));
+            List<Vector3D> placedPoints = new List<Vector3D>(projectedExisting);
 
-            for (int i = existingPoints.Count; i < desiredCount; i++)
+            if (placedPoints.Count == 0 && desiredCount == 2)
             {
-                double y = ((i * offset) - 1) + (offset / 2);
-                double r = Math.Sqrt(1 - y * y);
-                double phi = i * increment;
+                Vector3D firstPoint = planetCenter + CreateRandomUnitVector() * planetRadius;
+                result.Add(firstPoint);
+                result.Add(planetCenter - (firstPoint - planetCenter));
+                return result;
+            }
 
-                double x = Math.Cos(phi) * r;
-                double z = Math.Sin(phi) * r;
+            while (placedPoints.Count < desiredCount)
+            {
+                Vector3D candidate = placedPoints.Count == 0
+                    ? planetCenter + CreateRandomUnitVector() * planetRadius
+                    : FindMostDistantCandidate(planetCenter, planetRadius, placedPoints);
 
-                Vector3D unit = new Vector3D(x, y, z);
-                Vector3D candidate = planetCenter + unit * planetRadius;
-
-                double minDist = projectedExisting
-                    .Select(p => Vector3D.Distance(p, candidate))
-                    .DefaultIfEmpty(double.MaxValue)
-                    .Min();
-
-                double minNewDist = result
-                    .Select(p => Vector3D.Distance(p, candidate))
-                    .DefaultIfEmpty(double.MaxValue)
-                    .Min();
-
-                double score = Math.Min(minDist, minNewDist);
-
-                if (score > planetRadius * 0.5)
-                {
-                    result.Add(candidate);
-                    if (result.Count + existingPoints.Count >= desiredCount)
-                        break;
-                }
+                result.Add(candidate);
+                placedPoints.Add(candidate);
             }
 
             return result;
+        }
+
+        private static Vector3D FindMostDistantCandidate(
+            Vector3D planetCenter,
+            double planetRadius,
+            List<Vector3D> placedPoints)
+        {
+            Vector3D bestCandidate = planetCenter;
+            double bestMinimumDistance = double.NegativeInfinity;
+
+            for (int i = 0; i < CandidateCount; i++)
+            {
+                Vector3D candidate = planetCenter + CreateRandomUnitVector() * planetRadius;
+                double minimumDistance = double.MaxValue;
+
+                foreach (Vector3D placedPoint in placedPoints)
+                {
+                    minimumDistance = Math.Min(minimumDistance, Vector3D.Distance(candidate, placedPoint));
+                }
+
+                if (minimumDistance > bestMinimumDistance)
+                {
+                    bestMinimumDistance = minimumDistance;
+                    bestCandidate = candidate;
+                }
+            }
+
+            return bestCandidate;
+        }
+
+        private static Vector3D CreateRandomUnitVector()
+        {
+            double y = NextRandomDouble() * 2.0 - 1.0;
+            double angle = NextRandomDouble() * Math.PI * 2.0;
+            double horizontalRadius = Math.Sqrt(1.0 - y * y);
+
+            return new Vector3D(
+                horizontalRadius * Math.Cos(angle),
+                y,
+                horizontalRadius * Math.Sin(angle));
+        }
+
+        private static double NextRandomDouble()
+        {
+            lock (RandomLock)
+            {
+                return RandomGenerator.NextDouble();
+            }
         }
 
         public static Vector3D[] GetSurfaceOrientation(Vector3D surfacePoint, Vector3D planetCenter)

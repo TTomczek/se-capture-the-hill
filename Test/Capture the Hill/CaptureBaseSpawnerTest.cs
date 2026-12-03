@@ -49,12 +49,17 @@ namespace CaptureTheHillTest.Capture_the_Hill
             // Arrange
             List<CthPlanetInfo> planets = new List<CthPlanetInfo>();
             CthPlanetInfo planetBob = new CthPlanetInfo("Bob", 10000, new Vector3D(0, 0, 0),
-                d => new Vector3D(d.X + 1, d.Y + 1, d.Z + 1));
+                d => Vector3D.Normalize(d) * 10000);
             planets.Add(planetBob);
 
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
+            Vector3D spawnedPosition = Vector3D.Zero;
             apiGatewayMock.Setup(pm => pm.GetEntities(It.IsAny<List<CthEntity>>(), It.IsAny<Func<IMyEntity, bool>>()))
                 .Callback<List<CthEntity>, Func<IMyEntity, bool>>((entities, collect) => { });
+            apiGatewayMock.Setup(pm => pm.SpawnPrefab(It.IsAny<List<CthCubeGrid>>(), It.IsAny<string>(),
+                    It.IsAny<Vector3D>(), It.IsAny<Vector3D[]>(), It.IsAny<Action>()))
+                .Callback<List<CthCubeGrid>, string, Vector3D, Vector3D[], Action>((grids, subtypeId, position,
+                    orientation, callback) => spawnedPosition = position);
 
             var definitionManagerMock = new Mock<IDefinitionManagerProvider>();
             var cthGridCube = new CthGridCube(1);
@@ -70,8 +75,10 @@ namespace CaptureTheHillTest.Capture_the_Hill
             // Assert
             apiGatewayMock.Verify(
                 pm => pm.SpawnPrefab(It.IsAny<List<CthCubeGrid>>(), "cth-capture-base-ground",
-                    new Vector3D(10001, 1, 1),
+                    It.IsAny<Vector3D>(),
                     It.IsAny<Vector3D[]>(), It.IsAny<Action>()), Times.Once);
+            Assert.AreEqual(10000, Vector3D.Distance(spawnedPosition, planetBob.PlanetPosition), 0.01,
+                "Expected the generated base position to remain on the planet surface.");
         }
 
         /**
