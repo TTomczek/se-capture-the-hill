@@ -1,5 +1,6 @@
 ﻿using System;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
 using VRage.Game.Components;
 
@@ -9,6 +10,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
     public class CthServerTimedActionsSession : MySessionComponentBase
     {
         private uint _ticks;
+
+        private readonly ICaptureBaseCaptureManager _captureBaseCaptureManager =
+            new CaptureBaseCaptureManager(new GameApiGateway());
 
         public override void UpdateAfterSimulation()
         {
@@ -56,7 +60,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
             try
             {
                 var basesPerPlanet = GameStateAccessor.GetAllBasesPerPlanet();
-                CaptureBaseCaptureManager.UpdateBaseCaptureProgress(basesPerPlanet);
+                _captureBaseCaptureManager.UpdateBaseCaptureProgress(basesPerPlanet);
             }
             catch (Exception ex)
             {
@@ -76,7 +80,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
 
             try
             {
-                CaptureBaseCaptureManager.UpdatePoints();
+                _captureBaseCaptureManager.UpdatePoints();
             }
             catch (Exception ex)
             {
@@ -96,7 +100,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
 
             try
             {
-                CaptureBaseCaptureManager.PrintLeaderboard();
+                _captureBaseCaptureManager.PrintLeaderboard();
             }
             catch (Exception ex)
             {

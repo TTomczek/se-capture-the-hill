@@ -1,4 +1,4 @@
-﻿using Sandbox.ModAPI;
+﻿using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.client
 {
@@ -9,9 +9,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.client
             return type == MessageType.ShowMessageToPlayer;
         }
 
-        public void HandleMessage(CthMessage message, ulong senderPlayerId)
+        public void HandleMessage(IApiGatewayProvider apiGatewayProvider, CthMessage message, ulong senderPlayerId)
         {
-            MyAPIGateway.Utilities.ShowMessage("CTH", message.Data);
+            apiGatewayProvider.ShowMessage("CTH", message.Data);
         }
     }
 }

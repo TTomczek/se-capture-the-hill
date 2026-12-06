@@ -3,7 +3,7 @@ using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
 {
-    public class ConfigByTypeHelper
+    public static class ConfigByTypeHelper
     {
         public static int GetDiscoveryRadiusByBaseType(CaptureBaseType baseType)
         {

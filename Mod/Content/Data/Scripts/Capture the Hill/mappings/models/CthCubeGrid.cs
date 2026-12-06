@@ -10,9 +10,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models
     public class CthCubeGrid
     {
         public List<CthGridCube> Cubes { get; set; }
-        public string Name { get; set; }
-        public string DisplayName { get; set; }
-        public bool IsStatic;
+        public string Name { get; private set; }
+        public string DisplayName { get; private set; }
         public MatrixD WorldMatrix { get; }
         public bool DestructibleBlocks;
         public bool Editable;
@@ -20,18 +19,23 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models
         private readonly Action<bool> _setDestructibleBlocksOnMyGridObj;
         private readonly Action<bool> _setEditableOnMyGridObj;
         private readonly Action<bool> _setSaveOnMyGridObj;
+        private readonly Action<string> _setNameOnMyGridObj;
+        private readonly Action<string> _setDisplayNameOnMyGridObj;
+
 
         // Constructors
 
-        public CthCubeGrid(List<CthGridCube> cubes, string name, string displayName, bool isStatic, MatrixD worldMatrix,
+        public CthCubeGrid(List<CthGridCube> cubes, string name, string displayName, MatrixD worldMatrix,
+            Action<string> setNameOnMyGridObj, Action<string> setDisplayNameOnMyGridObj,
             Action<bool> setDestructibleBlocksOnMyGridObj, Action<bool> setEditableOnMyGridObj,
             Action<bool> setSaveOnMyGridObj)
         {
             Cubes = cubes;
             Name = name;
             DisplayName = displayName;
-            IsStatic = isStatic;
             WorldMatrix = worldMatrix;
+            _setNameOnMyGridObj = setNameOnMyGridObj;
+            _setDisplayNameOnMyGridObj = setDisplayNameOnMyGridObj;
             _setDestructibleBlocksOnMyGridObj = setDestructibleBlocksOnMyGridObj;
             _setEditableOnMyGridObj = setEditableOnMyGridObj;
             _setSaveOnMyGridObj = setSaveOnMyGridObj;
@@ -39,22 +43,34 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models
 
         // Methods
 
+        public void SetName(string name)
+        {
+            Name = name;
+            _setNameOnMyGridObj.Invoke(name);
+        }
+
+        public void SetDisplayName(string displayName)
+        {
+            DisplayName = displayName;
+            _setDisplayNameOnMyGridObj.Invoke(displayName);
+        }
+
         public void SetDestructibleBlocks(bool destructible)
         {
             DestructibleBlocks = destructible;
-            _setDestructibleBlocksOnMyGridObj?.Invoke(destructible);
+            _setDestructibleBlocksOnMyGridObj.Invoke(destructible);
         }
 
         public void SetEditable(bool editable)
         {
             Editable = editable;
-            _setEditableOnMyGridObj?.Invoke(editable);
+            _setEditableOnMyGridObj.Invoke(editable);
         }
 
         public void SetSave(bool save)
         {
             Save = save;
-            _setSaveOnMyGridObj?.Invoke(save);
+            _setSaveOnMyGridObj.Invoke(save);
         }
 
         // Static methods for converting from MyCubeGrid to CthCubeGrid
@@ -62,8 +78,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models
         public static CthCubeGrid FromMyCubeGridBuilder(MyObjectBuilder_CubeGrid cubeGrid)
         {
             var cubes = CthGridCube.FromMyCubeBlockBuilders(cubeGrid.CubeBlocks);
-            var cthCubeGrid = new CthCubeGrid(cubes, cubeGrid.Name, cubeGrid.DisplayName, cubeGrid.IsStatic,
-                new MatrixD(), null, null, null);
+            var cthCubeGrid = new CthCubeGrid(cubes, cubeGrid.Name, cubeGrid.DisplayName,
+                new MatrixD(), null, null, null, null, null);
             return cthCubeGrid;
         }
 
@@ -83,11 +99,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models
         {
             var cubeBlocks = cubeGrid.GetBlocks().ToList();
             var cubes = CthGridCube.FromMyCubeBlocks(cubeBlocks);
-            var cthCubeGrid = new CthCubeGrid(cubes, cubeGrid.Name, cubeGrid.DisplayName, cubeGrid.IsStatic,
+            var cthCubeGrid = new CthCubeGrid(cubes, cubeGrid.Name, cubeGrid.DisplayName,
                 cubeGrid.PositionComp.WorldMatrixRef,
+                name => { cubeGrid.Name = name; },
+                displayName => { cubeGrid.DisplayName = displayName; },
                 destructible => { cubeGrid.DestructibleBlocks = destructible; },
                 editable => { cubeGrid.Editable = editable; },
                 save => { cubeGrid.Save = save; });
+
 
             return cthCubeGrid;
         }

@@ -64,7 +64,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             var definitionManagerMock = new Mock<IDefinitionManagerProvider>();
             var cthGridCube = new CthGridCube(1);
             var mockCthCubeGrid = new CthCubeGrid(new List<CthGridCube> { cthGridCube }, "mockPrefab",
-                "mockDisplayName", true, new MatrixD(), (destructable) => { }, (editable) => { }, (save) => { });
+                "mockDisplayName", new MatrixD(), (name) => { }, (displayName) => { }, (destructable) => { },
+                (editable) => { }, (save) => { });
             var mockPrefabDefinition = new CthPrefabDefinition(new List<CthCubeGrid> { mockCthCubeGrid });
             definitionManagerMock.Setup(dm => dm.GetPrefabDefinition(It.IsAny<string>())).Returns(mockPrefabDefinition);
 
@@ -142,14 +143,16 @@ namespace CaptureTheHillTest.Capture_the_Hill
 
             var cthGridCubeGround = new CthGridCube(1);
             var mockCthCubeGridGround = new CthCubeGrid(new List<CthGridCube> { cthGridCubeGround }, "mockPrefabGround",
-                "mockGroundDisplayName", true, new MatrixD(), (destructable) => { }, (editable) => { }, (save) => { });
+                "mockGroundDisplayName", new MatrixD(), (name) => { }, (displayName) => { }, (destructable) => { },
+                (editable) => { }, (save) => { });
             var mockPrefabDefinitionGround = new CthPrefabDefinition(new List<CthCubeGrid> { mockCthCubeGridGround });
             definitionManagerMock.Setup(dm => dm.GetPrefabDefinition("cth-capture-base-ground"))
                 .Returns(mockPrefabDefinitionGround);
 
             var cthGridCubeAtmo = new CthGridCube(1);
             var mockCthCubeGridAtmo = new CthCubeGrid(new List<CthGridCube> { cthGridCubeAtmo }, "mockPrefabAtmo",
-                "mockAtmoDisplayName", true, new MatrixD(), (destructable) => { }, (editable) => { }, (save) => { });
+                "mockAtmoDisplayName", new MatrixD(), (name) => { }, (displayName) => { }, (destructable) => { },
+                (editable) => { }, (save) => { });
             var mockPrefabDefinitionAtmo = new CthPrefabDefinition(new List<CthCubeGrid> { mockCthCubeGridAtmo });
             definitionManagerMock.Setup(dm => dm.GetPrefabDefinition("cth-capture-base-atmo"))
                 .Returns(mockPrefabDefinitionAtmo);
@@ -202,21 +205,24 @@ namespace CaptureTheHillTest.Capture_the_Hill
 
             var cthGridCubeGround = new CthGridCube(1);
             var mockCthCubeGridGround = new CthCubeGrid(new List<CthGridCube> { cthGridCubeGround }, "mockPrefabGround",
-                "mockGroundDisplayName", true, new MatrixD(), (destructable) => { }, (editable) => { }, (save) => { });
+                "mockGroundDisplayName", new MatrixD(), (name) => { }, (displayName) => { }, (destructable) => { },
+                (editable) => { }, (save) => { });
             var mockPrefabDefinitionGround = new CthPrefabDefinition(new List<CthCubeGrid> { mockCthCubeGridGround });
             definitionManagerMock.Setup(dm => dm.GetPrefabDefinition("cth-capture-base-ground"))
                 .Returns(mockPrefabDefinitionGround);
 
             var cthGridCubeAtmo = new CthGridCube(1);
             var mockCthCubeGridAtmo = new CthCubeGrid(new List<CthGridCube> { cthGridCubeAtmo }, "mockPrefabAtmo",
-                "mockAtmoDisplayName", true, new MatrixD(), (destructable) => { }, (editable) => { }, (save) => { });
+                "mockAtmoDisplayName", new MatrixD(), (name) => { }, (displayName) => { }, (destructable) => { },
+                (editable) => { }, (save) => { });
             var mockPrefabDefinitionAtmo = new CthPrefabDefinition(new List<CthCubeGrid> { mockCthCubeGridAtmo });
             definitionManagerMock.Setup(dm => dm.GetPrefabDefinition("cth-capture-base-atmo"))
                 .Returns(mockPrefabDefinitionAtmo);
 
             var cthGridCubeSpace = new CthGridCube(1);
             var mockCthCubeGridSpace = new CthCubeGrid(new List<CthGridCube> { cthGridCubeSpace }, "mockPrefabSpace",
-                "mockSpaceDisplayName", true, new MatrixD(), (destructable) => { }, (editable) => { }, (save) => { });
+                "mockSpaceDisplayName", new MatrixD(), (name) => { }, (displayName) => { }, (destructable) => { },
+                (editable) => { }, (save) => { });
             var mockPrefabDefinitionSpace = new CthPrefabDefinition(new List<CthCubeGrid>() { mockCthCubeGridSpace });
             definitionManagerMock.Setup(dm => dm.GetPrefabDefinition("cth-capture-base-space"))
                 .Returns(mockPrefabDefinitionSpace);

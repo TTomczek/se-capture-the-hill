@@ -1,12 +1,12 @@
 ﻿using System.Collections.Generic;
-using Sandbox.ModAPI;
-using VRage.Game.ModAPI;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server
 {
     public class SendToAllPlayer
     {
-        public static void SendToAllPlayers(string messageText, List<ulong> exclude = null)
+        public static void SendToAllPlayers(IApiGatewayProvider apiGatewayProvider, string messageText,
+            List<ulong> exclude = null)
         {
             if (exclude == null)
             {
@@ -14,14 +14,12 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server
             }
 
             var cthMessage = new CthMessage(MessageType.ShowMessageToPlayer, messageText);
-            var serializedMessage = MyAPIGateway.Utilities.SerializeToBinary(cthMessage);
 
-            var players = new List<IMyPlayer>();
-            MyAPIGateway.Players.GetPlayers(players, (player) => !exclude.Contains(player.SteamUserId));
+            var players = apiGatewayProvider.GetPlayers((player) => !exclude.Contains(player.SteamUserId));
 
             foreach (var player in players)
             {
-                MyAPIGateway.Multiplayer.SendMessageTo(NetworkChannels.ServerToClient, serializedMessage,
+                apiGatewayProvider.SendMessageTo(NetworkChannels.ServerToClient, cthMessage,
                     player.SteamUserId);
             }
         }

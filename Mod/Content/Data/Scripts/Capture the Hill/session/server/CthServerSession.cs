@@ -19,12 +19,17 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
     [MySessionComponentDescriptor(MyUpdateOrder.NoUpdate)]
     public class CthServerSession : MySessionComponentBase
     {
+        private readonly IApiGatewayProvider _apiGatewayProvider = StaticApiProvider.ApiGatewayProvider;
+        private readonly IDefinitionManagerProvider _definitionManager = StaticApiProvider.DefinitionManagerProvider;
+
+        private readonly ServerMessageHandler _serverMessageHandler = new ServerMessageHandler(
+            StaticApiProvider.ApiGatewayProvider, new List<IMessageHandler>
+            {
+                new GetLeaderboardRequestHandler()
+            });
+
         public bool IsServer { get; private set; }
-
         public static CthServerSession Instance { get; private set; }
-
-        public static IDefinitionManagerProvider DefinitionManager { get; private set; } = new GameDefinitionManager();
-        public static IApiGatewayProvider ApiGateway { get; private set; } = new GameApiGateway();
 
         public override void LoadData()
         {
@@ -43,8 +48,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
 
             ModConfiguration.LoadConfiguration();
             GameStateAccessor.LoadState();
-            MyAPIGateway.Multiplayer.RegisterSecureMessageHandler(NetworkChannels.ClientToServer,
-                ServerMessageHandler.HandleMessage);
+            _apiGatewayProvider.RegisterSecureMessageHandler(NetworkChannels.ClientToServer,
+                _serverMessageHandler.HandleMessage);
         }
 
         public override void BeforeStart()
@@ -62,7 +67,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
             try
             {
                 List<CthPlanetInfo> planetInfos = CthPlanetInfo.FromIMyEntities(new List<IMyEntity>(planets));
-                CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(planetInfos, DefinitionManager, ApiGateway);
+                CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(planetInfos, _definitionManager, _apiGatewayProvider);
             }
             catch (Exception ex)
             {
@@ -82,8 +87,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
             {
                 ModConfiguration.SaveConfiguration();
                 GameStateAccessor.SaveState();
-                MyAPIGateway.Multiplayer.UnregisterSecureMessageHandler(NetworkChannels.ClientToServer,
-                    ServerMessageHandler.HandleMessage);
+                _apiGatewayProvider.UnregisterSecureMessageHandler(NetworkChannels.ClientToServer,
+                    _serverMessageHandler.HandleMessage);
                 CthLogger.Info("Unloaded Capture the Hill Session...");
                 CthLogger.CloseLogger();
             }

@@ -5,6 +5,7 @@ using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.constants;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.faction;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
 using Sandbox.Game.Entities;
@@ -25,9 +26,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
     {
         private BoundingSphereD _captureSphere;
         private BoundingSphereD _discoverySphere;
-        private int _run = 0;
+        private int _run;
         private CaptureBaseData _captureBaseData;
-
+        private readonly IApiGatewayProvider _apiGatewayProvider = StaticApiProvider.ApiGatewayProvider;
         public MyCubeGrid CaptureBaseGrid { get; private set; }
 
         public override void Init(MyObjectBuilder_EntityBase captureBaseGrid)
@@ -88,7 +89,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                 else
                 {
                     CaptureBaseGrid.DisplayName =
-                        $"[{FactionUtils.GetFactionTagById(_captureBaseData.CurrentOwningFaction)}] - {_captureBaseData.BaseDisplayName} - Control: {controlPercentage}%";
+                        $"[{FactionUtils.GetFactionTagById(_apiGatewayProvider, _captureBaseData.CurrentOwningFaction)}] - {_captureBaseData.BaseDisplayName} - Control: {controlPercentage}%";
                 }
 
                 _run = 0;
@@ -383,7 +384,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                 }
                 else
                 {
-                    var factionLeaderId = FactionUtils.GetOneFactionLeaderId(currentOwningFactionId);
+                    var factionLeaderId =
+                        FactionUtils.GetOneFactionLeaderId(_apiGatewayProvider, currentOwningFactionId);
                     CaptureBaseGrid.ChangeGridOwner(factionLeaderId, MyOwnershipShareModeEnum.None);
                     lcd.ContentType = ContentType.SCRIPT;
                     lcd.Script = "TSS_FactionIcon";

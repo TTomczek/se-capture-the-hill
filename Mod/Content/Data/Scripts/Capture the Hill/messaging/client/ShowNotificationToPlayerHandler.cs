@@ -1,4 +1,4 @@
-﻿using Sandbox.ModAPI;
+﻿using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using VRage.Game;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.client
@@ -10,9 +10,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.client
             return type == MessageType.ShowNotificationToPlayer;
         }
 
-        public void HandleMessage(CthMessage message, ulong senderPlayerId)
+        public void HandleMessage(IApiGatewayProvider apiGatewayProvider, CthMessage message, ulong senderPlayerId)
         {
-            MyAPIGateway.Utilities.ShowNotification(message.Data, 5000, MyFontEnum.Blue);
+            apiGatewayProvider.ShowNotification(message.Data, 5000, MyFontEnum.Blue);
         }
     }
 }

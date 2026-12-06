@@ -1,20 +1,24 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
-using Sandbox.ModAPI;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server
 {
-    public static class ServerMessageHandler
+    public class ServerMessageHandler
     {
-        private static List<IMessageHandler> _handlers = new List<IMessageHandler>
-        {
-            new GetLeaderboardRequestHandler()
-        };
+        private readonly List<IMessageHandler> _handlers;
+        private readonly IApiGatewayProvider _apiGatewayProvider;
 
-        public static void HandleMessage(ushort msgId, byte[] data, ulong senderPlayerId, bool isArrivedFromServer)
+        public ServerMessageHandler(IApiGatewayProvider apiGatewayProvider, List<IMessageHandler> handlers)
         {
-            var message = MyAPIGateway.Utilities.SerializeFromBinary<CthMessage>(data);
+            _apiGatewayProvider = apiGatewayProvider;
+            _handlers = handlers;
+        }
+
+        public void HandleMessage(ushort msgId, byte[] data, ulong senderPlayerId, bool isArrivedFromServer)
+        {
+            var message = _apiGatewayProvider.SerializeFromBinary<CthMessage>(data);
             if (message == null)
             {
                 CthLogger.Error("Error deserializing client sent message");
@@ -23,7 +27,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server
 
             foreach (var handler in _handlers.Where(handler => handler.IsResponsibleFor(message.Type)))
             {
-                handler.HandleMessage(message, senderPlayerId);
+                handler.HandleMessage(_apiGatewayProvider, message, senderPlayerId);
             }
         }
     }

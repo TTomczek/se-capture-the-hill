@@ -1,48 +1,55 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
-using Sandbox.ModAPI;
-using VRage.Game.ModAPI;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.faction
 {
     public static class FactionUtils
     {
-        public static string GetFactionTagById(long factionId)
+        public static string GetFactionTagById(IApiGatewayProvider apiGatewayProvider, long factionId)
         {
-            var faction = GetFactionById(factionId);
+            var faction = GetFactionById(apiGatewayProvider, factionId);
             return faction?.Tag ?? "N/A";
         }
 
-        public static string GetFactionNameById(long factionId)
+        public static string GetFactionNameById(IApiGatewayProvider apiGatewayProvider, long factionId)
         {
-            var faction = GetFactionById(factionId);
+            var faction = GetFactionById(apiGatewayProvider, factionId);
             return faction?.Name ?? "N/A";
         }
 
-        public static List<ulong> GetSteamIdsOfPlayersInFaction(long factionId)
+        public static List<ulong> GetSteamIdsOfPlayersInFaction(IApiGatewayProvider apiGatewayProvider, long factionId)
         {
-            var faction = GetFactionById(factionId);
+            var faction = GetFactionById(apiGatewayProvider, factionId);
             if (faction == null)
             {
                 CthLogger.Warning($"Could not find faction with Id {factionId}");
                 return new List<ulong>();
             }
 
-            var playerIds = faction.Members.Keys.ToList();
+            var factionMembers = faction.Members;
+            if (factionMembers == null || factionMembers.Count == 0)
+            {
+                CthLogger.Warning($"Faction with Id {factionId} has no members.");
+                return new List<ulong>();
+            }
 
-            return playerIds.Select(playerId => MyAPIGateway.Players.TryGetSteamId(playerId)).ToList();
+            var playerIds = factionMembers.ConvertAll(member => member.PlayerId);
+
+            return playerIds.Select(apiGatewayProvider.TryGetSteamId).ToList();
         }
 
-        public static long GetOneFactionLeaderId(long factionId)
+        public static long GetOneFactionLeaderId(IApiGatewayProvider apiGatewayProvider, long factionId)
         {
-            var faction = GetFactionById(factionId);
-            return faction?.Members.FirstOrDefault(m => m.Value.IsLeader).Key ?? 0;
+            var faction = GetFactionById(apiGatewayProvider, factionId);
+            return faction?.Members.FirstOrDefault(m => m.IsLeader)?.PlayerId ?? 0;
         }
 
-        private static IMyFaction GetFactionById(long factionId)
+        private static CthFaction GetFactionById(IApiGatewayProvider apiGatewayProvider, long factionId)
         {
-            return MyAPIGateway.Session.Factions.TryGetFactionById(factionId);
+            return apiGatewayProvider.TryGetFactionById(factionId);
         }
     }
 }

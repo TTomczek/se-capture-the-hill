@@ -1,5 +1,6 @@
 ﻿using System;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messages;
 using Sandbox.ModAPI;
 
@@ -12,13 +13,13 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server
             return type == MessageType.GetLeaderboardRequest;
         }
 
-        public void HandleMessage(CthMessage message, ulong senderPlayerId)
+        public void HandleMessage(IApiGatewayProvider apiGatewayProvider, CthMessage message, ulong senderPlayerId)
         {
             try
             {
                 CthLogger.Info($"Handling leaderboard request from senderPlayerId: {senderPlayerId}");
 
-                var leaderboardString = LeaderboardMessage.GetLeaderboardMessage();
+                var leaderboardString = LeaderboardMessage.GetLeaderboardMessage(apiGatewayProvider);
 
                 var responseMessage = new CthMessage(MessageType.ShowMessageToPlayer, leaderboardString);
                 var responseMessageBytes = MyAPIGateway.Utilities.SerializeToBinary(responseMessage);

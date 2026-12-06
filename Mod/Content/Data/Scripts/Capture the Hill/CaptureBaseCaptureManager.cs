@@ -4,15 +4,23 @@ using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.constants;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.faction;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messages;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
 {
-    public static class CaptureBaseCaptureManager
+    public class CaptureBaseCaptureManager : ICaptureBaseCaptureManager
     {
-        public static void UpdateBaseCaptureProgress(Dictionary<string, List<CaptureBaseData>> basesPerPlanet)
+        private readonly IApiGatewayProvider _apiGatewayProvider;
+
+        public CaptureBaseCaptureManager(IApiGatewayProvider apiGatewayProvider)
+        {
+            _apiGatewayProvider = apiGatewayProvider;
+        }
+
+        public void UpdateBaseCaptureProgress(Dictionary<string, List<CaptureBaseData>> basesPerPlanet)
         {
             var captureBases = GetAllBases(basesPerPlanet);
 
@@ -20,7 +28,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             {
                 if (cp == null)
                 {
-                    return;
+                    continue;
                 }
 
                 var baseCaptureTime = ConfigByTypeHelper.GetCaptureTimeByBaseType(cp.CaptureBaseType);
@@ -48,7 +56,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                     if (cp.CaptureProgress == 0)
                     {
                         var previousOwningFaction = cp.CurrentOwningFaction;
-                        SendToAllPlayerInFaction.SendToAllPlayersInFaction(previousOwningFaction,
+                        SendToAllPlayerInFaction.SendToAllPlayersInFaction(_apiGatewayProvider, previousOwningFaction,
                             $"\n{cp.BaseDisplayName} has been lost.\n");
                         cp.LastNotifiedFaction = previousOwningFaction;
 
@@ -60,7 +68,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
 
                     if (cp.CurrentOwningFaction != cp.LastNotifiedFaction)
                     {
-                        SendToAllPlayerInFaction.SendToAllPlayersInFaction(cp.CurrentOwningFaction,
+                        SendToAllPlayerInFaction.SendToAllPlayersInFaction(_apiGatewayProvider, cp.CurrentOwningFaction,
                             $"\n{cp.BaseDisplayName} is being attacked! Defend it!\n");
                         cp.LastNotifiedFaction = cp.CurrentOwningFaction;
                     }
@@ -86,15 +94,15 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                         cp.FightMode = CaptureBaseFightMode.Defending;
                         CthLogger.Info($"{cp.BaseName} has been captured by faction {cp.CurrentOwningFaction}");
 
-                        SendToAllPlayer.SendToAllPlayers(
-                            $"\n{cp.BaseDisplayName} has been captured by {FactionUtils.GetFactionNameById(cp.CurrentOwningFaction)}!\n");
+                        SendToAllPlayer.SendToAllPlayers(_apiGatewayProvider,
+                            $"\n{cp.BaseDisplayName} has been captured by {FactionUtils.GetFactionNameById(_apiGatewayProvider, cp.CurrentOwningFaction)}!\n");
                         cp.LastNotifiedFaction = cp.CurrentOwningFaction;
                     }
 
                     if (cp.CurrentDominatingFaction != cp.LastNotifiedFaction)
                     {
-                        SendToAllPlayer.SendToAllPlayers(
-                            $"\n{FactionUtils.GetFactionNameById(cp.CurrentDominatingFaction)} is capturing {cp.BaseDisplayName}\n");
+                        SendToAllPlayer.SendToAllPlayers(_apiGatewayProvider,
+                            $"\n{FactionUtils.GetFactionNameById(_apiGatewayProvider, cp.CurrentDominatingFaction)} is capturing {cp.BaseDisplayName}!\n");
                         cp.LastNotifiedFaction = cp.CurrentDominatingFaction;
                     }
                 }
@@ -103,7 +111,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             }
         }
 
-        public static void UpdatePoints()
+        public void UpdatePoints()
         {
             var basesPerPlanet = GameStateAccessor.GetAllBasesPerPlanet();
             foreach (var basesOfPlanetEntry in basesPerPlanet)
@@ -127,13 +135,13 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             }
         }
 
-        public static void PrintLeaderboard()
+        public void PrintLeaderboard()
         {
-            var leaderboardString = LeaderboardMessage.GetLeaderboardMessage();
-            SendToAllPlayer.SendToAllPlayers(leaderboardString);
+            var leaderboardString = LeaderboardMessage.GetLeaderboardMessage(_apiGatewayProvider);
+            SendToAllPlayer.SendToAllPlayers(_apiGatewayProvider, leaderboardString);
         }
 
-        private static void CheckWin()
+        private void CheckWin()
         {
             var allPointsOfFactions = GameStateAccessor.GetPointsPerFaction();
             if (allPointsOfFactions.Count == 0)
@@ -144,18 +152,18 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             var winningFaction = allPointsOfFactions
                 .Where((l, r) => l.Value >= ModConfiguration.Instance.PointsForFactionToWin)
                 .Select((entry) => entry.Key)
-                .FirstOrDefault(factionId => FactionUtils.GetFactionNameById(factionId) != "N/A");
+                .FirstOrDefault(factionId => FactionUtils.GetFactionNameById(_apiGatewayProvider, factionId) != "N/A");
 
             if (winningFaction == 0)
             {
                 return;
             }
 
-            var factionName = FactionUtils.GetFactionNameById(winningFaction);
+            var factionName = FactionUtils.GetFactionNameById(_apiGatewayProvider, winningFaction);
 
             GameStateAccessor.SetWinnerFactionId(winningFaction);
             var winMessage = $"\n### {factionName} wins the game! ###\n";
-            SendToAllPlayer.SendToAllPlayers(winMessage);
+            SendToAllPlayer.SendToAllPlayers(_apiGatewayProvider, winMessage);
             CthLogger.Info($"{factionName} wins");
         }
 

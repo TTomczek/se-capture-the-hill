@@ -167,9 +167,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
         {
             foreach (var spawnedGrid in spawnedGrids)
             {
-                spawnedGrid.Name = $"{planetName}-capture-base-{baseType}";
-                spawnedGrid.DisplayName = $"{planetName} Capture Base ({baseType})";
-                spawnedGrid.IsStatic = true;
+                spawnedGrid.SetName($"{planetName}-capture-base-{baseType}");
+                spawnedGrid.SetDisplayName($"{planetName} Capture Base ({baseType})");
 
                 GameStateAccessor.AddBaseToPlanet(new CaptureBaseData(
                     planetName,
@@ -184,7 +183,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
 
                 CreateSafeZoneAroundBaseGrid(spawnedGrid, baseType);
 
-                CthLogger.Info(
+                CthLogger.Debug(
                     $"Handling spawn of capture base {spawnedGrid.Name} of type {baseType} on {planetName}.");
             }
         }

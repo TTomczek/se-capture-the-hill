@@ -2,8 +2,10 @@
 using System.Linq;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.commands;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging;
-using Sandbox.ModAPI;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.client;
+using VRage.Game;
 using VRage.Game.Components;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
@@ -12,6 +14,13 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
     public class CthClientSession : MySessionComponentBase
     {
         private bool _isClient;
+        private readonly IApiGatewayProvider _apiGatewayProvider = StaticApiProvider.ApiGatewayProvider;
+
+        private readonly ClientMessageHandler _clientMessageHandler = new ClientMessageHandler(
+            StaticApiProvider.ApiGatewayProvider, new List<IMessageHandler>
+            {
+                new ShowMessageToPlayerHandler()
+            });
 
         private readonly List<IChatCommand> _chatCommands = new List<IChatCommand>
         {
@@ -20,7 +29,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
 
         public override void LoadData()
         {
-            _isClient = !MyAPIGateway.Utilities.IsDedicated;
+            _isClient = !_apiGatewayProvider.IsDedicated();
             CthLogger.Info($"Client session LoadData, isClient: {_isClient}");
 
             if (!_isClient)
@@ -30,10 +39,10 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
 
             CthLogger.Info("Loading client session...");
 
-            MyAPIGateway.Multiplayer.RegisterSecureMessageHandler(NetworkChannels.ServerToClient,
-                ClientMessageHandler.HandleMessage);
+            _apiGatewayProvider.RegisterSecureMessageHandler(NetworkChannels.ServerToClient,
+                _clientMessageHandler.HandleMessage);
 
-            MyAPIGateway.Utilities.MessageEnteredSender += HandleChatCommand;
+            _apiGatewayProvider.MessageEnteredSender += HandleChatCommand;
             CthLogger.Info("Capture the Hill Client Session started. isClient: " + _isClient);
         }
 
@@ -41,7 +50,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
         {
             var welcomeMessage =
                 "\nWelcome to Capture the Hill!\nJoin or create faction and explore some planets to start!\nHappy hunting, Space Engineer!\nFor a list of commands, type /cth help";
-            MyAPIGateway.Utilities.ShowMessage("CTH", welcomeMessage);
+            _apiGatewayProvider.ShowMessage("CTH", welcomeMessage);
         }
 
         protected override void UnloadData()
@@ -51,9 +60,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
                 return;
             }
 
-            MyAPIGateway.Multiplayer.UnregisterSecureMessageHandler(NetworkChannels.ServerToClient,
-                ClientMessageHandler.HandleMessage);
-            MyAPIGateway.Utilities.MessageEnteredSender -= HandleChatCommand;
+            _apiGatewayProvider.UnregisterSecureMessageHandler(NetworkChannels.ServerToClient,
+                _clientMessageHandler.HandleMessage);
+            _apiGatewayProvider.MessageEnteredSender -= HandleChatCommand;
         }
 
         private void HandleChatCommand(ulong sender, string messageText, ref bool sendToOthers)
@@ -72,7 +81,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
 
             if (split.Length < 2)
             {
-                MyAPIGateway.Utilities.ShowNotification("Invalid command. Use /cth help for a list of commands.", 5000);
+                _apiGatewayProvider.ShowNotification("Invalid command. Use /cth help for a list of commands.", 5000,
+                    MyFontEnum.Red);
                 return;
             }
 

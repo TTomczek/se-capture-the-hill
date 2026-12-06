@@ -1,13 +1,14 @@
 ﻿using System.Linq;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.faction;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messages
 {
     public static class LeaderboardMessage
     {
-        public static string GetLeaderboardMessage()
+        public static string GetLeaderboardMessage(IApiGatewayProvider apiGatewayProvider)
         {
             var leaderboard = GameStateAccessor.GetPointsPerFaction();
 
@@ -23,7 +24,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messages
             {
                 foreach (var entry in leaderboard.OrderByDescending(e => e.Value))
                 {
-                    var factionName = FactionUtils.GetFactionNameById(entry.Key);
+                    var factionName = FactionUtils.GetFactionNameById(apiGatewayProvider, entry.Key);
                     if (factionName != "N/A")
                     {
                         leaderboardString += $"{factionName}: {entry.Value} points\n";
