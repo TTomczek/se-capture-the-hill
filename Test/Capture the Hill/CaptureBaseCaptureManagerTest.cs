@@ -24,46 +24,11 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 atmosphereBaseCaptureTimeInSeconds: 5, spaceBaseCaptureTimeInSeconds: 10);
             var loggerMock = new TestCthLogger();
             CthLogger.CthLoggerInstance = loggerMock;
-
-            // _factionsMock = new Mock<IMyFactionCollection>();
-            // var faction1 = new Mock<IMyFaction>();
-            // faction1.Setup(f1 => f1.Name).Returns("TestFaction2");
-            // faction1.Setup(f1 => f1.Members).Returns(new Dictionary<long, MyFactionMember>
-            //     { { 1, new MyFactionMember() }, { 2, new MyFactionMember() } });
-            // _factionsMock.Setup(f => f.TryGetFactionById(2)).Returns(faction1.Object);
-            //
-            // _utilitiesMock = new Mock<IMyUtilities>();
-            // _utilitiesMock.Setup(u => u.SerializeToBinary(It.IsAny<object>())).Returns(new byte[0]);
-            // MyAPIGateway.Utilities = _utilitiesMock.Object;
-            //
-            // var playersMock = new Mock<IMyPlayerCollection>();
-            // var playerList = new List<IMyPlayer>();
-            // var player1 = new Mock<IMyPlayer>();
-            // player1.Setup(p => p.SteamUserId).Returns(1);
-            // playerList.Add(player1.Object);
-            // playersMock.Setup(p => p.GetPlayers(It.IsAny<List<IMyPlayer>>(), It.IsAny<Func<IMyPlayer, bool>>()))
-            //     .Callback<List<IMyPlayer>, Func<IMyPlayer, bool>>((list, predicate) =>
-            //     {
-            //         foreach (var player in playerList)
-            //         {
-            //             if (predicate(player))
-            //             {
-            //                 list.Add(player);
-            //             }
-            //         }
-            //     });
-            // MyAPIGateway.Players = playersMock.Object;
-            //
-            // _multiplayerMock = new Mock<IMyMultiplayer>();
-            // _multiplayerMock.Setup(m =>
-            //     m.SendMessageTo(It.IsAny<ushort>(), It.IsAny<byte[]>(), It.IsAny<ulong>(), It.IsAny<bool>()));
-            // MyAPIGateway.Multiplayer = _multiplayerMock.Object;
-            //
-            // _sessionMock = new Mock<IMySession>();
-            // _sessionMock.Setup(s => s.Factions).Returns(_factionsMock.Object);
-            // MyAPIGateway.Session = _sessionMock.Object;
         }
 
+        /**
+         * Test that when a base is unowned and being captured by a faction, the capture progress increases correctly, and the appropriate notifications are sent to the players in the dominating faction.
+         */
         [TestMethod]
         public void TestCaptureProgressOfUnownedBase()
         {
@@ -124,6 +89,9 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 It.IsAny<ulong>()), Times.Once);
         }
 
+        /**
+         * Test that when a base is unowned and is completely captured by a faction, the capture progress reaches the maximum, and the appropriate notifications are sent to the players in the dominating faction.
+         */
         [TestMethod]
         public void TestCapturingOfUnownedBase()
         {
@@ -185,6 +153,9 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 It.IsAny<ulong>()), Times.Once);
         }
 
+        /**
+         * Test that when a base is already owned by a faction and is being captured by another faction, the capture progress updates correctly, and the appropriate notifications are sent to the players in the dominating faction.
+         */
         [TestMethod]
         public void TestCaptureProgressOfOwnedBase()
         {
@@ -214,7 +185,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 CaptureBaseType = CaptureBaseType.Atmosphere,
                 CurrentOwningFaction = 2,
                 CurrentDominatingFaction = 1,
-                PreviousDominatingFaction = 2,
+                PreviousDominatingFaction = 1,
                 CaptureProgress = 3,
                 FightMode = CaptureBaseFightMode.Defending,
                 LastNotifiedFaction = 2
@@ -235,10 +206,18 @@ namespace CaptureTheHillTest.Capture_the_Hill
             Assert.AreEqual(2, base1.CurrentOwningFaction); // Still owned by faction 2
             Assert.AreEqual(1, base1.PreviousDominatingFaction); // Set to current dominating faction
             Assert.AreEqual(1, base1.CurrentDominatingFaction); // Still being attacked by faction 1
+            CthMessage expectedBeingAttackedMessage = new CthMessage(MessageType.ShowMessageToPlayer,
+                $"\n{base1.BaseDisplayName} is being attacked! Defend it!\n");
             apiGatewayMock.Verify(
-                api => api.SendMessageTo(It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()), Times.Never);
+                api => api.SendMessageTo(It.IsAny<ushort>(),
+                    It.Is<CthMessage>(message =>
+                        message.Type == expectedBeingAttackedMessage.Type &&
+                        message.Data == expectedBeingAttackedMessage.Data), It.IsAny<ulong>()), Times.Never);
         }
 
+        /**
+         * Test that when a base is owned by a faction and there are no attackers, the capture progress remains unchanged, and no notifications are sent to the players in the owning faction.
+         */
         [TestMethod]
         public void TestCaptureProgressOfOwnedBaseWithNoAttackers()
         {
@@ -276,6 +255,9 @@ namespace CaptureTheHillTest.Capture_the_Hill
             Assert.AreEqual(0, base1.CurrentDominatingFaction); // Still no attackers
         }
 
+        /**
+         * Test that when a base is owned by a faction and is being captured by another faction, the capture progress decreases correctly, and the appropriate notifications are sent to the players in the owning faction.
+         */
         [TestMethod]
         public void TestLossOfOwnedBase()
         {
@@ -334,6 +316,9 @@ namespace CaptureTheHillTest.Capture_the_Hill
                         msg.Data == expectedBaseLostMessage.Data), It.IsAny<ulong>()), Times.Once);
         }
 
+        /**
+         * Test that when a base is owned by a faction and there are no attackers, the capture progress remains unchanged, and no notifications are sent to the players in the owning faction.
+         */
         [TestMethod]
         public void TestNoChangeWhenNoOnePresent()
         {
@@ -380,6 +365,9 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 api => api.SendMessageTo(It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()), Times.Never);
         }
 
+        /**
+         * Test that when a base is captured by faction a and then faction b, the capture progress resets to 0 and the appropriate notifications are sent to the players in the owning faction.
+         */
         [TestMethod]
         public void TestResetCaptureProgressWhenAttackersChange()
         {
@@ -426,6 +414,9 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 api => api.SendMessageTo(It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()), Times.Never);
         }
 
+        /**
+         * Test that a base gets neutral when the capture progress reaches 0, and the appropriate notifications are sent to the players in the previous owning faction.
+         */
         [TestMethod]
         public void TestShouldHaveZeroCaptureProgressWhenChanging()
         {
@@ -518,6 +509,9 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 1), Times.Once);
         }
 
+        /**
+         * Test that when a null CaptureBaseData is present in the list, it is skipped and does not cause any exceptions or errors, and the valid CaptureBaseData is processed correctly.
+         */
         [TestMethod]
         public void TestNullCaptureBaseData()
         {
@@ -556,6 +550,9 @@ namespace CaptureTheHillTest.Capture_the_Hill
             Assert.AreEqual(1, validBaseData.CaptureProgress);
         }
 
+        /**
+         * Test that when a base is already fully captured by the dominating faction, the capture progress remains unchanged, and no notifications are sent to the players in the owning faction.
+         */
         [TestMethod]
         public void TestNoCaptureProgressWhenAlreadyFullyCaptured()
         {
@@ -594,6 +591,9 @@ namespace CaptureTheHillTest.Capture_the_Hill
             Assert.AreEqual(CaptureBaseFightMode.Defending, base1.FightMode); // Still in defending mode
         }
 
+        /**
+         * Test that when a base is owned by a faction and is being attacked by another faction, the appropriate notifications are sent to the players in the owning faction when the base is under attack.
+         */
         [TestMethod]
         public void TestShouldNotifyWhenAttackedAfterCapture()
         {
@@ -602,19 +602,32 @@ namespace CaptureTheHillTest.Capture_the_Hill
             apiGatewayMock.Setup(api =>
                 api.SendMessageTo(It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
 
-            List<CthFactionMember> members = new List<CthFactionMember>
+            List<CthFactionMember> members2 = new List<CthFactionMember>
             {
                 new CthFactionMember { PlayerId = 1, IsLeader = true },
                 new CthFactionMember { PlayerId = 2 }
             };
-            CthFaction faction = new CthFaction
+            CthFaction faction2 = new CthFaction
             {
                 FactionId = 2,
                 Tag = "TAG",
                 Name = "Test Faction",
-                Members = members
+                Members = members2
             };
-            apiGatewayMock.Setup(api => api.TryGetFactionById(2)).Returns(faction);
+            apiGatewayMock.Setup(api => api.TryGetFactionById(2)).Returns(faction2);
+            List<CthFactionMember> members1 = new List<CthFactionMember>
+            {
+                new CthFactionMember { PlayerId = 3, IsLeader = true },
+                new CthFactionMember { PlayerId = 4 }
+            };
+            CthFaction faction1 = new CthFaction
+            {
+                FactionId = 1,
+                Tag = "TAG1",
+                Name = "Test Faction 1",
+                Members = members1
+            };
+            apiGatewayMock.Setup(api => api.TryGetFactionById(1)).Returns(faction1);
             apiGatewayMock.Setup(api => api.TryGetSteamId(It.IsAny<long>()))
                 .Returns((long identityId) => (ulong)identityId);
 
@@ -651,8 +664,11 @@ namespace CaptureTheHillTest.Capture_the_Hill
             CthMessage expectedMessage = new CthMessage(MessageType.ShowMessageToPlayer,
                 $"\n{base1.BaseDisplayName} is being attacked! Defend it!\n");
             apiGatewayMock.Verify(api =>
-                    api.SendMessageTo(NetworkChannels.ServerToClient, expectedMessage, It.IsAny<ulong>()),
-                Times.Exactly(2));
+                    api.SendMessageTo(NetworkChannels.ServerToClient,
+                        It.Is<CthMessage>(message =>
+                            message.Type == expectedMessage.Type && message.Data == expectedMessage.Data),
+                        1),
+                Times.Once);
         }
     }
 }

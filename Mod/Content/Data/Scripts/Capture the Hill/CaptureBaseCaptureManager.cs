@@ -66,7 +66,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                         continue;
                     }
 
-                    if (cp.CurrentOwningFaction != cp.LastNotifiedFaction)
+                    if (cp.CurrentDominatingFaction != cp.PreviousDominatingFaction)
                     {
                         SendToAllPlayerInFaction.SendToAllPlayersInFaction(_apiGatewayProvider, cp.CurrentOwningFaction,
                             $"\n{cp.BaseDisplayName} is being attacked! Defend it!\n");
