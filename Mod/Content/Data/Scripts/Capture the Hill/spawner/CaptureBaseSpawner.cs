@@ -16,7 +16,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
     public static class CaptureBaseSpawner
     {
         public static void CheckAndCreateBasesIfNeeded(List<CthPlanetInfo> planets,
-            IDefinitionManagerProvider definitionManager, IApiGatewayProvider apiGateway)
+            IDefinitionManagerProvider definitionManager, IApiGatewayProvider apiGateway,
+            IGameStateAccessorProvider gameStateAccessor)
         {
             if (planets == null || planets.Count == 0)
             {
@@ -62,7 +63,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
                             PositionTools.AdjustPositionForGroundContact(planetInfo, "cth-capture-base-ground",
                                 groundBasePosition, definitionManager);
                         CreateCaptureBase(planetInfo.Name, CaptureBaseType.Ground, groundBasePosition,
-                            planetCenter, "cth-capture-base-ground", definitionManager, apiGateway);
+                            planetCenter, "cth-capture-base-ground", definitionManager, apiGateway, gameStateAccessor);
                         CthLogger.Info("Created ground base for " + planetInfo.Name);
                     }
                     else
@@ -82,7 +83,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
                             PositionTools.FindCorrectHeightForPositionForDesiredGravity(atmosphereBasePositionOnGround,
                                 planetCenter, planetGravity / 2, apiGateway);
                         CreateCaptureBase(planetInfo.Name, CaptureBaseType.Atmosphere, atmosphereBasePosition,
-                            planetCenter, "cth-capture-base-atmo", definitionManager, apiGateway);
+                            planetCenter, "cth-capture-base-atmo", definitionManager, apiGateway, gameStateAccessor);
                         CthLogger.Info("Created atmosphere base for " + planetInfo.Name);
                     }
                     else
@@ -101,7 +102,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
                                 planetCenter, 0.0f, apiGateway);
                         var higherSpaceBasePosition = spaceBasePosition + Vector3D.Up * 1000;
                         CreateCaptureBase(planetInfo.Name, CaptureBaseType.Space, higherSpaceBasePosition,
-                            planetCenter, "cth-capture-base-space", definitionManager, apiGateway);
+                            planetCenter, "cth-capture-base-space", definitionManager, apiGateway, gameStateAccessor);
                         CthLogger.Info("Created space base for " + planetInfo.Name);
                     }
                     else
@@ -124,7 +125,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
 
         private static void CreateCaptureBase(
             string planetName, CaptureBaseType baseType, Vector3D position, Vector3D planetCenter,
-            string prefabSubtypeId, IDefinitionManagerProvider manager, IApiGatewayProvider apiGateway)
+            string prefabSubtypeId, IDefinitionManagerProvider manager, IApiGatewayProvider apiGateway,
+            IGameStateAccessorProvider gameStateAccessor)
         {
             if (string.IsNullOrEmpty(planetName) || position.IsZero())
             {
@@ -151,7 +153,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
                     prefabSubtypeId,
                     position,
                     orientation,
-                    () => { HandleBaseSpawned(planetName, baseType, spawnedGrids); }
+                    () => { HandleBaseSpawned(planetName, baseType, spawnedGrids, gameStateAccessor); }
                 );
             }
             catch (Exception e)
@@ -163,14 +165,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
         }
 
         private static void HandleBaseSpawned(string planetName, CaptureBaseType baseType,
-            List<CthCubeGrid> spawnedGrids)
+            List<CthCubeGrid> spawnedGrids, IGameStateAccessorProvider gameStateAccessor)
         {
             foreach (var spawnedGrid in spawnedGrids)
             {
                 spawnedGrid.SetName($"{planetName}-capture-base-{baseType}");
                 spawnedGrid.SetDisplayName($"{planetName} Capture Base ({baseType})");
 
-                GameStateAccessor.AddBaseToPlanet(new CaptureBaseData(
+                gameStateAccessor.AddBaseToPlanet(new CaptureBaseData(
                     planetName,
                     spawnedGrid.Name,
                     spawnedGrid.DisplayName,

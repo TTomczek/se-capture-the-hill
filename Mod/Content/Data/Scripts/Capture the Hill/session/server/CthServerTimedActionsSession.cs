@@ -11,8 +11,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
     {
         private uint _ticks;
 
-        private readonly ICaptureBaseCaptureManager _captureBaseCaptureManager =
-            new CaptureBaseCaptureManager(new GameApiGateway());
+        private readonly IGameStateAccessorProvider _gameStateAccessor = StaticApiProvider.GameStateAccessorProvider;
+        private readonly IApiGatewayProvider _apiGatewayProvider = StaticApiProvider.ApiGatewayProvider;
+        private readonly ICaptureBaseCaptureManager _captureBaseCaptureManager;
+
+        public CthServerTimedActionsSession()
+        {
+            _captureBaseCaptureManager = new CaptureBaseCaptureManager(_apiGatewayProvider, _gameStateAccessor);
+        }
 
         public override void UpdateAfterSimulation()
         {
@@ -27,7 +33,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
                 return;
             }
 
-            if (GameStateAccessor.GetWinnerFactionId() != 0)
+            if (_gameStateAccessor.GetWinnerFactionId() != 0)
             {
                 return;
             }
@@ -59,7 +65,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
 
             try
             {
-                var basesPerPlanet = GameStateAccessor.GetAllBasesPerPlanet();
+                var basesPerPlanet = _gameStateAccessor.GetAllBasesPerPlanet();
                 _captureBaseCaptureManager.UpdateBaseCaptureProgress(basesPerPlanet);
             }
             catch (Exception ex)

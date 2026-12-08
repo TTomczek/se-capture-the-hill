@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
@@ -21,7 +21,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
         public void ClassInitialize()
         {
             ModConfiguration.Instance = new ModConfiguration(groundBaseCaptureTimeInSeconds: 3,
-                atmosphereBaseCaptureTimeInSeconds: 5, spaceBaseCaptureTimeInSeconds: 10);
+                atmosphereBaseCaptureTimeInSeconds: 5, spaceBaseCaptureTimeInSeconds: 10, pointsPerOwnedPlanet: 5,
+                pointsForFactionToWin: 5);
             var loggerMock = new TestCthLogger();
             CthLogger.CthLoggerInstance = loggerMock;
         }
@@ -71,7 +72,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object).UpdateBaseCaptureProgress(basesPerPlanet);
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+                .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
             Assert.AreEqual(1, base1.CaptureProgress); // Capture progress increased by 1
@@ -135,7 +137,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object).UpdateBaseCaptureProgress(basesPerPlanet);
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+                .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
             Assert.AreEqual(5, base1.CaptureProgress); // Capture progress increased by
@@ -199,7 +202,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object).UpdateBaseCaptureProgress(basesPerPlanet);
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+                .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
             Assert.AreEqual(2, base1.CaptureProgress); // Capture progress decreased by 1
@@ -246,7 +250,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object).UpdateBaseCaptureProgress(basesPerPlanet);
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+                .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
             Assert.AreEqual(2, base1.CaptureProgress); // Capture progress remains the same
@@ -299,7 +304,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object).UpdateBaseCaptureProgress(basesPerPlanet);
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+                .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
             Assert.AreEqual(0, base1.CaptureProgress); // Capture progress decreased to 0
@@ -354,7 +360,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object).UpdateBaseCaptureProgress(basesPerPlanet);
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+                .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
             Assert.AreEqual(1, base1.CaptureProgress); // Capture progress remains the same
@@ -403,7 +410,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object).UpdateBaseCaptureProgress(basesPerPlanet);
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+                .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
             Assert.AreEqual(0, base1.CaptureProgress); // Capture progress reset to 0
@@ -473,7 +481,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object).UpdateBaseCaptureProgress(basesPerPlanet);
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+                .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
             Assert.AreEqual(0, base1.CaptureProgress); // Capture progress decreased to 0
@@ -491,7 +500,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 1), Times.Once);
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object).UpdateBaseCaptureProgress(basesPerPlanet);
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+                .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
             Assert.AreEqual(1, base1.CaptureProgress); // Capture progress increased by 1
@@ -544,7 +554,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object).UpdateBaseCaptureProgress(basesPerPlanet);
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+                .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
             Assert.AreEqual(1, validBaseData.CaptureProgress);
@@ -568,7 +579,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 CurrentOwningFaction = 2,
                 CurrentDominatingFaction = 2,
                 PreviousDominatingFaction = 2,
-                CaptureProgress = 3,
+                CaptureProgress = 5,
                 FightMode = CaptureBaseFightMode.Defending,
                 LastNotifiedFaction = 2
             };
@@ -581,13 +592,14 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object).UpdateBaseCaptureProgress(basesPerPlanet);
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+                .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
-            Assert.AreEqual(3, base1.CaptureProgress); // Capture progress remains the same
+            Assert.AreEqual(5, base1.CaptureProgress); // Capture progress remains at the configured maximum
             Assert.AreEqual(2, base1.CurrentOwningFaction); // Still owned by faction
             Assert.AreEqual(2, base1.PreviousDominatingFaction); // Should remain the same
-            Assert.AreEqual(2, base1.CurrentDominatingFaction); // Still being captured by faction 2
+            Assert.AreEqual(2, base1.CurrentDominatingFaction); // Dominating faction remains the owner
             Assert.AreEqual(CaptureBaseFightMode.Defending, base1.FightMode); // Still in defending mode
         }
 
@@ -653,7 +665,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object).UpdateBaseCaptureProgress(basesPerPlanet);
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+                .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
             Assert.AreEqual(4, base1.CaptureProgress); // Capture progress decreased by 1
@@ -669,6 +682,292 @@ namespace CaptureTheHillTest.Capture_the_Hill
                             message.Type == expectedMessage.Type && message.Data == expectedMessage.Data),
                         1),
                 Times.Once);
+        }
+
+        /**
+         * Test that when a planet is fully owned by a faction, the appropriate points are awarded to that faction during the UpdatePoints method.
+         */
+        [TestMethod]
+        public void UpdatePoints_AwardsPointsForEveryFullyOwnedPlanet()
+        {
+            // Arrange
+            var basesPerPlanet = new Dictionary<string, List<CaptureBaseData>>
+            {
+                {
+                    "PlanetA", new List<CaptureBaseData>
+                    {
+                        new CaptureBaseData("PlanetA", "BaseA", "Base A", CaptureBaseType.Ground,
+                            currentOwningFaction: 1)
+                    }
+                },
+                {
+                    "PlanetB", new List<CaptureBaseData>
+                    {
+                        new CaptureBaseData("PlanetB", "BaseB", "Base B", CaptureBaseType.Ground,
+                            currentOwningFaction: 2)
+                    }
+                }
+            };
+            var state = new Mock<IGameStateAccessorProvider>();
+            state.Setup(s => s.GetAllBasesPerPlanet()).Returns(basesPerPlanet);
+            state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
+
+            var manager = new CaptureBaseCaptureManager(new Mock<IApiGatewayProvider>().Object, state.Object);
+
+            // Act
+            manager.UpdatePoints();
+
+            // Assert
+            state.Verify(s => s.AddPointsToFaction(1, 5), Times.Once);
+            state.Verify(s => s.AddPointsToFaction(2, 5), Times.Once);
+        }
+
+        /**
+         * Test that when a planet has a null base, it is ignored in the calculation of planet dominance, and the faction with the most bases receives the appropriate points during the UpdatePoints method.
+         */
+        [TestMethod]
+        public void UpdatePoints_IgnoresNullBasesWhenCalculatingPlanetDominance()
+        {
+            // Arrange
+            var basesPerPlanet = new Dictionary<string, List<CaptureBaseData>>
+            {
+                {
+                    "PlanetA", new List<CaptureBaseData>
+                    {
+                        new CaptureBaseData("PlanetA", "BaseA1", "Base A1", CaptureBaseType.Ground,
+                            currentOwningFaction: 1),
+                        new CaptureBaseData("PlanetA", "BaseA2", "Base A2", CaptureBaseType.Ground,
+                            currentOwningFaction: 1),
+                        new CaptureBaseData("PlanetA", "BaseA3", "Base A3", CaptureBaseType.Ground,
+                            currentOwningFaction: 2),
+                        null
+                    }
+                }
+            };
+            var state = new Mock<IGameStateAccessorProvider>();
+            state.Setup(s => s.GetAllBasesPerPlanet()).Returns(basesPerPlanet);
+            state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
+
+            var manager = new CaptureBaseCaptureManager(new Mock<IApiGatewayProvider>().Object, state.Object);
+
+            // Act
+            manager.UpdatePoints();
+
+            // Assert
+            state.Verify(s => s.AddPointsToFaction(1, ModConfiguration.Instance.PointsForPlanetDominance),
+                Times.Once);
+            state.Verify(s => s.AddPointsToFaction(2, It.IsAny<int>()), Times.Never);
+        }
+
+        /**
+         * Test that when a faction reaches the win threshold during the UpdatePoints method, the winner is recorded and a broadcast message is sent to all players.
+         */
+        [TestMethod]
+        public void UpdatePoints_WhenOwnedPlanetReachesWinThreshold_SetsWinnerAndBroadcasts()
+        {
+            // Arrange
+            var state = new Mock<IGameStateAccessorProvider>();
+            state.Setup(s => s.GetAllBasesPerPlanet()).Returns(new Dictionary<string, List<CaptureBaseData>>
+            {
+                {
+                    "PlanetA", new List<CaptureBaseData>
+                    {
+                        new CaptureBaseData("PlanetA", "BaseA", "Base A", CaptureBaseType.Ground,
+                            currentOwningFaction: 7)
+                    }
+                }
+            });
+            state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int> { { 7, 5 } });
+            var player = new CthPlayer { SteamUserId = 123 };
+            var apiGatewayMock = new Mock<IApiGatewayProvider>();
+            apiGatewayMock.Setup(api => api.TryGetFactionById(7)).Returns(new CthFaction
+            {
+                FactionId = 7,
+                Name = "Winning Faction"
+            });
+            apiGatewayMock.Setup(api => api.GetPlayers(It.IsAny<Func<IMyPlayer, bool>>()))
+                .Returns(new List<CthPlayer> { player });
+            apiGatewayMock.Setup(api => api.SendMessageTo(
+                It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
+
+            var manager = new CaptureBaseCaptureManager(apiGatewayMock.Object, state.Object);
+
+            // Act
+            manager.UpdatePoints();
+
+            // Assert
+            state.Verify(s => s.AddPointsToFaction(7, 5), Times.Once);
+            state.Verify(s => s.SetWinnerFactionId(7), Times.Once);
+            apiGatewayMock.Verify(api => api.SendMessageTo(
+                NetworkChannels.ServerToClient,
+                It.Is<CthMessage>(message =>
+                    message.Type == MessageType.ShowMessageToPlayer &&
+                    message.Data == "\n### Winning Faction wins the game! ###\n"),
+                123), Times.Once);
+        }
+
+        /**
+         * Test that when the PrintLeaderboard method is called and there are existing scores, the leaderboard is sent to all players with the scores ordered by points and factions without a resolvable name are omitted.
+         */
+        [TestMethod]
+        public void PrintLeaderboard_WhenScoresExist_SendsOrderedNamedFactionScoresToPlayers()
+        {
+            // Arrange
+            var state = new Mock<IGameStateAccessorProvider>();
+            state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>
+            {
+                { 1, 10 },
+                { 2, 20 },
+                { 3, 5 }
+            });
+
+            var player = new CthPlayer { SteamUserId = 123 };
+            var apiGatewayMock = new Mock<IApiGatewayProvider>();
+            apiGatewayMock.Setup(api => api.TryGetFactionById(1)).Returns(new CthFaction
+            {
+                FactionId = 1,
+                Name = "First Faction"
+            });
+            apiGatewayMock.Setup(api => api.TryGetFactionById(2)).Returns(new CthFaction
+            {
+                FactionId = 2,
+                Name = "Second Faction"
+            });
+            apiGatewayMock.Setup(api => api.TryGetFactionById(3)).Returns((CthFaction)null);
+            apiGatewayMock.Setup(api => api.GetPlayers(It.IsAny<Func<IMyPlayer, bool>>()))
+                .Returns(new List<CthPlayer> { player });
+            apiGatewayMock.Setup(api => api.SendMessageTo(
+                It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
+
+            var manager = new CaptureBaseCaptureManager(apiGatewayMock.Object, state.Object);
+
+            // Act
+            manager.PrintLeaderboard();
+
+            // Assert
+            apiGatewayMock.Verify(api => api.SendMessageTo(
+                NetworkChannels.ServerToClient,
+                It.Is<CthMessage>(message =>
+                    message.Type == MessageType.ShowMessageToPlayer &&
+                    message.Data ==
+                    "\n### Leaderboard ###\nPoints to win: 5\n-------------------\n" +
+                    "Second Faction: 20 points\nFirst Faction: 10 points\n"),
+                123), Times.Once);
+        }
+
+        /**
+         * Test that when the PrintLeaderboard method is called and there are no existing scores, an empty leaderboard message is sent to all players.
+         */
+        [TestMethod]
+        public void PrintLeaderboard_WhenNoScoresExist_SendsEmptyLeaderboardToPlayers()
+        {
+            // Arrange
+            var state = new Mock<IGameStateAccessorProvider>();
+            state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
+            var player = new CthPlayer { SteamUserId = 123 };
+            var apiGatewayMock = new Mock<IApiGatewayProvider>();
+            apiGatewayMock.Setup(api => api.GetPlayers(It.IsAny<Func<IMyPlayer, bool>>()))
+                .Returns(new List<CthPlayer> { player });
+            apiGatewayMock.Setup(api => api.SendMessageTo(
+                It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
+
+            var manager = new CaptureBaseCaptureManager(apiGatewayMock.Object, state.Object);
+
+            // Act
+            manager.PrintLeaderboard();
+
+            // Assert
+            apiGatewayMock.Verify(api => api.SendMessageTo(
+                NetworkChannels.ServerToClient,
+                It.Is<CthMessage>(message =>
+                    message.Type == MessageType.ShowMessageToPlayer &&
+                    message.Data ==
+                    "\n### Leaderboard ###\nPoints to win: 5\n-------------------\nNo points scored yet.\n"),
+                123), Times.Once);
+        }
+
+        /**
+         * Test that when a base is one progress point below the required threshold for its type, the next update captures the base and updates the owning faction and fight mode accordingly.
+         */
+        [TestMethod]
+        [DataRow(CaptureBaseType.Ground, 3)]
+        [DataRow(CaptureBaseType.Atmosphere, 5)]
+        [DataRow(CaptureBaseType.Space, 10)]
+        public void UpdateBaseCaptureProgress_WhenOneBelowTypeThreshold_CapturesBase(
+            CaptureBaseType captureBaseType, int requiredProgress)
+        {
+            // Arrange
+            var apiGatewayMock = new Mock<IApiGatewayProvider>();
+            apiGatewayMock.Setup(api => api.GetPlayers(It.IsAny<Func<IMyPlayer, bool>>()))
+                .Returns(new List<CthPlayer>());
+            apiGatewayMock.Setup(api =>
+                api.SendMessageTo(It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
+
+            var baseData = new CaptureBaseData
+            {
+                BaseName = "Base1",
+                BaseDisplayName = "Alpha Base",
+                CaptureBaseType = captureBaseType,
+                CurrentDominatingFaction = 1,
+                PreviousDominatingFaction = 1,
+                CaptureProgress = requiredProgress - 1,
+                FightMode = CaptureBaseFightMode.Attacking,
+                LastNotifiedFaction = 1
+            };
+            var basesPerPlanet = new Dictionary<string, List<CaptureBaseData>>
+            {
+                { "PlanetA", new List<CaptureBaseData> { baseData } }
+            };
+
+            // Act
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+                .UpdateBaseCaptureProgress(basesPerPlanet);
+
+            // Assert
+            Assert.AreEqual(requiredProgress, baseData.CaptureProgress);
+            Assert.AreEqual(1, baseData.CurrentOwningFaction);
+            Assert.AreEqual(CaptureBaseFightMode.Defending, baseData.FightMode);
+        }
+
+        /**
+         * Test that when a base is being captured by a faction and the last notified faction is the same as the current dominating faction, no duplicate capture messages are sent to the players in that faction.
+         */
+        [TestMethod]
+        public void UpdateBaseCaptureProgress_WhenAttackerWasAlreadyNotified_DoesNotRepeatCaptureMessage()
+        {
+            // Arrange
+            var apiGatewayMock = new Mock<IApiGatewayProvider>();
+            apiGatewayMock.Setup(api => api.GetPlayers(It.IsAny<Func<IMyPlayer, bool>>()))
+                .Returns(new List<CthPlayer>());
+            apiGatewayMock.Setup(api =>
+                api.SendMessageTo(It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
+
+            var baseData = new CaptureBaseData
+            {
+                BaseName = "Base1",
+                BaseDisplayName = "Alpha Base",
+                CaptureBaseType = CaptureBaseType.Ground,
+                CurrentDominatingFaction = 1,
+                PreviousDominatingFaction = 1,
+                CaptureProgress = 0,
+                FightMode = CaptureBaseFightMode.Attacking,
+                LastNotifiedFaction = 1
+            };
+            var basesPerPlanet = new Dictionary<string, List<CaptureBaseData>>
+            {
+                { "PlanetA", new List<CaptureBaseData> { baseData } }
+            };
+            var manager =
+                new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object);
+
+            // Act
+            manager.UpdateBaseCaptureProgress(basesPerPlanet);
+            manager.UpdateBaseCaptureProgress(basesPerPlanet);
+
+            // Assert
+            Assert.AreEqual(2, baseData.CaptureProgress);
+            apiGatewayMock.Verify(api =>
+                api.SendMessageTo(It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()), Times.Never);
         }
     }
 }

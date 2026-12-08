@@ -7,14 +7,13 @@ using Sandbox.ModAPI;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
 {
-    public class GameStateAccessor
+    public class GameStateAccessor : IGameStateAccessorProvider
     {
         private const string SaveFileName = "CaptureTheHillGameState.bin";
 
-        private static GameStateStore _instance;
+        private GameStateStore _instance;
 
-
-        public static void AddBaseToPlanet(CaptureBaseData baseData)
+        public void AddBaseToPlanet(CaptureBaseData baseData)
         {
             if (_instance == null)
             {
@@ -31,12 +30,12 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             _instance.BasesPerPlanet[baseData.PlanetName].Add(baseData);
         }
 
-        public static void RemoveBasesOfPlanet(string planetName)
+        public void RemoveBasesOfPlanet(string planetName)
         {
             _instance?.BasesPerPlanet.Remove(planetName);
         }
 
-        public static void GetBaseDataByBaseName(string baseName, ref CaptureBaseData outBaseData)
+        public void GetBaseDataByBaseName(string baseName, ref CaptureBaseData outBaseData)
         {
             if (_instance == null)
             {
@@ -53,7 +52,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             }
         }
 
-        public static Dictionary<string, List<CaptureBaseData>> GetAllBasesPerPlanet()
+        public Dictionary<string, List<CaptureBaseData>> GetAllBasesPerPlanet()
         {
             if (_instance == null)
             {
@@ -66,7 +65,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             }
         }
 
-        public static void AddPointsToFaction(long factionId, int points)
+        public void AddPointsToFaction(long factionId, int points)
         {
             if (_instance == null)
             {
@@ -93,7 +92,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             }
         }
 
-        public static int GetPointsForFaction(long factionId)
+        public int GetPointsForFaction(long factionId)
         {
             if (_instance.PointsPerFaction.ContainsKey(factionId))
             {
@@ -103,12 +102,12 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             return 0;
         }
 
-        public static Dictionary<long, int> GetPointsPerFaction()
+        public Dictionary<long, int> GetPointsPerFaction()
         {
             return _instance.PointsPerFaction;
         }
 
-        public static void AddPlayerToBaseDiscovery(string baseName, long playerId)
+        public void AddPlayerToBaseDiscovery(string baseName, long playerId)
         {
             CthLogger.Debug($"Adding player {playerId} to base discovery for {baseName}");
             if (!_instance.BasePlayerDiscovered.ContainsKey(baseName))
@@ -122,7 +121,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             }
         }
 
-        public static void AddPlayersToBaseDiscovery(string baseName, List<long> playerIds)
+        public void AddPlayersToBaseDiscovery(string baseName, List<long> playerIds)
         {
             foreach (var playerId in playerIds)
             {
@@ -130,7 +129,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             }
         }
 
-        public static List<long> GetPlayersWhoDiscoveredBase(string baseName)
+        public List<long> GetPlayersWhoDiscoveredBase(string baseName)
         {
             if (_instance.BasePlayerDiscovered.ContainsKey(baseName))
             {
@@ -140,7 +139,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             return new List<long>();
         }
 
-        public static long GetWinnerFactionId()
+        public long GetWinnerFactionId()
         {
             if (_instance == null)
             {
@@ -151,7 +150,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             return _instance.WinnerFactionId;
         }
 
-        public static void SetWinnerFactionId(long factionId)
+        public void SetWinnerFactionId(long factionId)
         {
             if (_instance == null)
             {
@@ -162,7 +161,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             _instance.WinnerFactionId = factionId;
         }
 
-        public static void SaveState()
+        public void SaveState()
         {
             CthLogger.Info("Saving game state...");
             if (_instance == null)
@@ -183,7 +182,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             CthLogger.Info($"Game state saved to {SaveFileName}");
         }
 
-        public static void LoadState()
+        public void LoadState()
         {
             CthLogger.Info("Loading game state...");
             try
@@ -223,7 +222,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             LogCurrentStateToDebug();
         }
 
-        private static void LogCurrentStateToDebug()
+        private void LogCurrentStateToDebug()
         {
             CthLogger.Debug("Current game state");
             if (_instance == null)

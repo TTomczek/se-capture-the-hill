@@ -1,9 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using VRage.ModAPI;
@@ -32,8 +33,10 @@ namespace CaptureTheHillTest.Capture_the_Hill
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
 
             // Act
-            CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(null, null, apiGatewayMock.Object);
-            CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(new List<CthPlanetInfo>(), null, apiGatewayMock.Object);
+            CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(null, null, apiGatewayMock.Object,
+                new Mock<IGameStateAccessorProvider>().Object);
+            CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(new List<CthPlanetInfo>(), null, apiGatewayMock.Object,
+                new Mock<IGameStateAccessorProvider>().Object);
 
             // Assert
             Assert.IsFalse(apiGatewayMock.Invocations.Count > 0,
@@ -71,7 +74,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
 
             // Act
             CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(planets, definitionManagerMock.Object,
-                apiGatewayMock.Object);
+                apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object);
 
             // Assert
             apiGatewayMock.Verify(
@@ -106,7 +109,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
 
             // Act
             CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(planets, definitionManagerMock.Object,
-                apiGatewayMock.Object);
+                apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object);
 
             // Assert
             apiGatewayMock.Verify(
@@ -159,7 +162,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
 
             // Act
             CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(planets, definitionManagerMock.Object,
-                apiGatewayMock.Object);
+                apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object);
 
             // Assert
             apiGatewayMock.Verify(
@@ -229,7 +232,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
 
             // Act
             CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(planets, definitionManagerMock.Object,
-                apiGatewayMock.Object);
+                apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object);
 
             // Assert
             apiGatewayMock.Verify(

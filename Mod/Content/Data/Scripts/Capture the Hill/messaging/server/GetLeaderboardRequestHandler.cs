@@ -2,12 +2,22 @@
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messages;
-using Sandbox.ModAPI;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server
 {
     public class GetLeaderboardRequestHandler : IMessageHandler
     {
+        private readonly IGameStateAccessorProvider _gameStateAccessor;
+        private readonly IApiGatewayProvider _apiGatewayProvider;
+
+        public GetLeaderboardRequestHandler(IApiGatewayProvider apiGatewayProvider,
+            IGameStateAccessorProvider gameStateAccessor)
+        {
+            _apiGatewayProvider = apiGatewayProvider;
+            _gameStateAccessor = gameStateAccessor;
+        }
+
         public bool IsResponsibleFor(MessageType type)
         {
             return type == MessageType.GetLeaderboardRequest;
@@ -19,14 +29,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server
             {
                 CthLogger.Info($"Handling leaderboard request from senderPlayerId: {senderPlayerId}");
 
-                var leaderboardString = LeaderboardMessage.GetLeaderboardMessage(apiGatewayProvider);
+                var leaderboardString = LeaderboardMessage.GetLeaderboardMessage(_apiGatewayProvider,
+                    _gameStateAccessor.GetPointsPerFaction());
 
                 var responseMessage = new CthMessage(MessageType.ShowMessageToPlayer, leaderboardString);
-                var responseMessageBytes = MyAPIGateway.Utilities.SerializeToBinary(responseMessage);
-                var messageSend = MyAPIGateway.Multiplayer.SendMessageTo(NetworkChannels.ServerToClient,
-                    responseMessageBytes, senderPlayerId);
+                apiGatewayProvider.SendMessageTo(NetworkChannels.ServerToClient,
+                    responseMessage, senderPlayerId);
                 CthLogger.Info(
-                    $"Sent leaderboard response to senderPlayerId: {senderPlayerId}, success: {messageSend}");
+                    $"Sent leaderboard response to senderPlayerId: {senderPlayerId}");
             }
             catch (Exception ex)
             {

@@ -16,3 +16,7 @@ Client|The client is a player in the game. It is responsible for sending input t
 
 
 ## Unimplemented requirements
+
+
+## Known Bugs
+Generated GPS point for capture base contains capture progress in the name, which is not intended. The GPS point should only contain the name of the capture base.

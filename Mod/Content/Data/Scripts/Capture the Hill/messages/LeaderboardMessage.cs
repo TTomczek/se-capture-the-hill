@@ -1,17 +1,16 @@
-﻿using System.Linq;
+﻿using System.Collections.Generic;
+using System.Linq;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.faction;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
-using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messages
 {
     public static class LeaderboardMessage
     {
-        public static string GetLeaderboardMessage(IApiGatewayProvider apiGatewayProvider)
+        public static string GetLeaderboardMessage(IApiGatewayProvider apiGatewayProvider,
+            Dictionary<long, int> leaderboard)
         {
-            var leaderboard = GameStateAccessor.GetPointsPerFaction();
-
             var leaderboardString = "\n### Leaderboard ###\n";
             leaderboardString += $"Points to win: {ModConfiguration.Instance.PointsForFactionToWin}\n";
             leaderboardString += "-------------------\n";

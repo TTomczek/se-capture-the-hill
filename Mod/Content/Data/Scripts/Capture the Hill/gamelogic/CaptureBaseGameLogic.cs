@@ -29,6 +29,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
         private int _run;
         private CaptureBaseData _captureBaseData;
         private readonly IApiGatewayProvider _apiGatewayProvider = StaticApiProvider.ApiGatewayProvider;
+        private readonly IGameStateAccessorProvider _gameStateProvider = StaticApiProvider.GameStateAccessorProvider;
         public MyCubeGrid CaptureBaseGrid { get; private set; }
 
         public override void Init(MyObjectBuilder_EntityBase captureBaseGrid)
@@ -36,7 +37,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             base.Init(captureBaseGrid);
             CaptureBaseGrid = (MyCubeGrid)Entity;
 
-            GameStateAccessor.GetBaseDataByBaseName(CaptureBaseGrid.Name, ref _captureBaseData);
+            _gameStateProvider.GetBaseDataByBaseName(CaptureBaseGrid.Name, ref _captureBaseData);
             if (_captureBaseData == null)
             {
                 CthLogger.Info(
@@ -60,7 +61,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
 
         public override void UpdateBeforeSimulation()
         {
-            GameStateAccessor.GetBaseDataByBaseName(CaptureBaseGrid.Name, ref _captureBaseData);
+            _gameStateProvider.GetBaseDataByBaseName(CaptureBaseGrid.Name, ref _captureBaseData);
 
             if (_captureBaseData == null)
             {
@@ -136,7 +137,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                 .Where(character => character.IsPlayer && !character.IsDead)
                 .Select(character => character.ControllerInfo.ControllingIdentityId).ToList();
             var playersNotKnowingThisBase = playerIdsInSphere
-                .Except(GameStateAccessor.GetPlayersWhoDiscoveredBase(CaptureBaseGrid.Name)).ToList();
+                .Except(_gameStateProvider.GetPlayersWhoDiscoveredBase(CaptureBaseGrid.Name)).ToList();
             HandleBaseDiscovery(playersNotKnowingThisBase);
         }
 
@@ -168,7 +169,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                 CreateGps(CaptureBaseGrid.PositionComp.GetPosition(), CaptureBaseGrid.DisplayName, playerIdsInSphere);
             }
 
-            GameStateAccessor.AddPlayersToBaseDiscovery(CaptureBaseGrid.Name, playerIdsInSphere);
+            _gameStateProvider.AddPlayersToBaseDiscovery(CaptureBaseGrid.Name, playerIdsInSphere);
 
             if (playerIdsInSphere.Count == 0)
             {
@@ -184,7 +185,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             {
                 var playersInFaction = faction.Members.Select(member => member.Key).ToList();
                 var playersWhoKnowsThisBase =
-                    GameStateAccessor.GetPlayersWhoDiscoveredBase(CaptureBaseGrid.DisplayName);
+                    _gameStateProvider.GetPlayersWhoDiscoveredBase(CaptureBaseGrid.DisplayName);
                 var playersWhoDontKnowThisBase = playersInFaction.Except(playersWhoKnowsThisBase).ToList();
                 CreateGps(CaptureBaseGrid.PositionComp.GetPosition(), CaptureBaseGrid.DisplayName,
                     playersWhoDontKnowThisBase);

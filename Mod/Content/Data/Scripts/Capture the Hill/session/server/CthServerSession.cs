@@ -21,12 +21,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
     {
         private readonly IApiGatewayProvider _apiGatewayProvider = StaticApiProvider.ApiGatewayProvider;
         private readonly IDefinitionManagerProvider _definitionManager = StaticApiProvider.DefinitionManagerProvider;
+        private readonly IGameStateAccessorProvider _gameStateAccessor = StaticApiProvider.GameStateAccessorProvider;
 
-        private readonly ServerMessageHandler _serverMessageHandler = new ServerMessageHandler(
-            StaticApiProvider.ApiGatewayProvider, new List<IMessageHandler>
-            {
-                new GetLeaderboardRequestHandler()
-            });
+        private ServerMessageHandler _serverMessageHandler;
 
         public bool IsServer { get; private set; }
         public static CthServerSession Instance { get; private set; }
@@ -44,12 +41,24 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
                 return;
             }
 
+            InstantiateMessageHandler(_apiGatewayProvider, _gameStateAccessor);
+
+
             CthLogger.Info("Loading server session...");
 
             ModConfiguration.LoadConfiguration();
-            GameStateAccessor.LoadState();
+            _gameStateAccessor.LoadState();
             _apiGatewayProvider.RegisterSecureMessageHandler(NetworkChannels.ClientToServer,
                 _serverMessageHandler.HandleMessage);
+        }
+
+        private void InstantiateMessageHandler(IApiGatewayProvider apiGatewayProvider,
+            IGameStateAccessorProvider gameStateAccessor)
+        {
+            this._serverMessageHandler = new ServerMessageHandler(apiGatewayProvider, new List<IMessageHandler>
+            {
+                new GetLeaderboardRequestHandler(apiGatewayProvider, gameStateAccessor)
+            });
         }
 
         public override void BeforeStart()
@@ -67,7 +76,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
             try
             {
                 List<CthPlanetInfo> planetInfos = CthPlanetInfo.FromIMyEntities(new List<IMyEntity>(planets));
-                CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(planetInfos, _definitionManager, _apiGatewayProvider);
+                CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(planetInfos, _definitionManager, _apiGatewayProvider,
+                    _gameStateAccessor);
             }
             catch (Exception ex)
             {
@@ -86,7 +96,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
             try
             {
                 ModConfiguration.SaveConfiguration();
-                GameStateAccessor.SaveState();
+                _gameStateAccessor.SaveState();
                 _apiGatewayProvider.UnregisterSecureMessageHandler(NetworkChannels.ClientToServer,
                     _serverMessageHandler.HandleMessage);
                 CthLogger.Info("Unloaded Capture the Hill Session...");

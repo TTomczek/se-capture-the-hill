@@ -14,10 +14,13 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
     public class CaptureBaseCaptureManager : ICaptureBaseCaptureManager
     {
         private readonly IApiGatewayProvider _apiGatewayProvider;
+        private readonly IGameStateAccessorProvider _gameStateProvider;
 
-        public CaptureBaseCaptureManager(IApiGatewayProvider apiGatewayProvider)
+        public CaptureBaseCaptureManager(IApiGatewayProvider apiGatewayProvider,
+            IGameStateAccessorProvider gameStateProvider)
         {
             _apiGatewayProvider = apiGatewayProvider;
+            _gameStateProvider = gameStateProvider;
         }
 
         public void UpdateBaseCaptureProgress(Dictionary<string, List<CaptureBaseData>> basesPerPlanet)
@@ -113,22 +116,23 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
 
         public void UpdatePoints()
         {
-            var basesPerPlanet = GameStateAccessor.GetAllBasesPerPlanet();
+            var basesPerPlanet = _gameStateProvider.GetAllBasesPerPlanet();
             foreach (var basesOfPlanetEntry in basesPerPlanet)
             {
                 var planetOwnedByFaction = IsPlanetOwnedBySingleFaction(basesOfPlanetEntry.Value);
                 if (planetOwnedByFaction != 0)
                 {
-                    GameStateAccessor.AddPointsToFaction(planetOwnedByFaction,
+                    _gameStateProvider.AddPointsToFaction(planetOwnedByFaction,
                         ModConfiguration.Instance.PointsPerOwnedPlanet);
-                    return;
                 }
-
-                var dominatingFaction = GetDominatingFaction(basesOfPlanetEntry.Value);
-                if (dominatingFaction != 0)
+                else
                 {
-                    GameStateAccessor.AddPointsToFaction(dominatingFaction,
-                        ModConfiguration.Instance.PointsForPlanetDominance);
+                    var dominatingFaction = GetDominatingFaction(basesOfPlanetEntry.Value);
+                    if (dominatingFaction != 0)
+                    {
+                        _gameStateProvider.AddPointsToFaction(dominatingFaction,
+                            ModConfiguration.Instance.PointsForPlanetDominance);
+                    }
                 }
 
                 CheckWin();
@@ -137,13 +141,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
 
         public void PrintLeaderboard()
         {
-            var leaderboardString = LeaderboardMessage.GetLeaderboardMessage(_apiGatewayProvider);
+            var leaderboardString = LeaderboardMessage.GetLeaderboardMessage(_apiGatewayProvider,
+                _gameStateProvider.GetPointsPerFaction());
             SendToAllPlayer.SendToAllPlayers(_apiGatewayProvider, leaderboardString);
         }
 
         private void CheckWin()
         {
-            var allPointsOfFactions = GameStateAccessor.GetPointsPerFaction();
+            var allPointsOfFactions = _gameStateProvider.GetPointsPerFaction();
             if (allPointsOfFactions.Count == 0)
             {
                 return;
@@ -161,7 +166,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
 
             var factionName = FactionUtils.GetFactionNameById(_apiGatewayProvider, winningFaction);
 
-            GameStateAccessor.SetWinnerFactionId(winningFaction);
+            _gameStateProvider.SetWinnerFactionId(winningFaction);
             var winMessage = $"\n### {factionName} wins the game! ###\n";
             SendToAllPlayer.SendToAllPlayers(_apiGatewayProvider, winMessage);
             CthLogger.Info($"{factionName} wins");
@@ -170,26 +175,28 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
         private static long IsPlanetOwnedBySingleFaction(List<CaptureBaseData> basesOfPlanet)
         {
             long owningFactionId = 0;
-            if (basesOfPlanet.Count == 0)
-            {
-                return owningFactionId;
-            }
-
-            var firstOwningFaction = basesOfPlanet[0].CurrentOwningFaction;
-            if (firstOwningFaction == 0)
-            {
-                return owningFactionId;
-            }
-
             foreach (var baseLogic in basesOfPlanet)
             {
-                if (baseLogic.CurrentOwningFaction != firstOwningFaction)
+                if (baseLogic == null)
                 {
-                    return owningFactionId;
+                    continue;
+                }
+
+                if (baseLogic.CurrentOwningFaction == 0)
+                {
+                    return 0;
+                }
+
+                if (owningFactionId == 0)
+                {
+                    owningFactionId = baseLogic.CurrentOwningFaction;
+                }
+                else if (baseLogic.CurrentOwningFaction != owningFactionId)
+                {
+                    return 0;
                 }
             }
 
-            owningFactionId = firstOwningFaction;
             return owningFactionId;
         }
 
@@ -198,7 +205,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             Dictionary<long, int> factionBaseCount = new Dictionary<long, int>();
             foreach (var baseLogic in basesOfPlanet)
             {
-                if (baseLogic.CurrentOwningFaction != 0)
+                if (baseLogic != null && baseLogic.CurrentOwningFaction != 0)
                 {
                     if (!factionBaseCount.ContainsKey(baseLogic.CurrentOwningFaction))
                     {
