@@ -1,13 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.constants;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
-using Sandbox.Common.ObjectBuilders;
 using Sandbox.Game.Entities;
 using VRageMath;
 
@@ -176,6 +174,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
                     planetName,
                     spawnedGrid.Name,
                     spawnedGrid.DisplayName,
+                    spawnedGrid.DisplayName,
                     baseType
                 ));
 
@@ -183,21 +182,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
                 spawnedGrid.SetEditable(false);
                 spawnedGrid.SetSave(true);
 
-                CreateSafeZoneAroundBaseGrid(spawnedGrid, baseType);
-
                 CthLogger.Debug(
                     $"Handling spawn of capture base {spawnedGrid.Name} of type {baseType} on {planetName}.");
             }
-        }
-
-        private static void CreateSafeZoneAroundBaseGrid(CthCubeGrid baseGrid, CaptureBaseType baseType)
-        {
-            var safeZone = MySessionComponentSafeZones.CrateSafeZone(baseGrid.WorldMatrix,
-                MySafeZoneShape.Sphere,
-                MySafeZoneAccess.Blacklist, Array.Empty<long>(), Array.Empty<long>(),
-                ConfigByTypeHelper.GetCaptureRadiusByBaseType(baseType), true, false,
-                name: $"{baseGrid.Name}-safezone");
-            MyEntities.Add(safeZone);
         }
     }
 }

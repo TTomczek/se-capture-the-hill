@@ -696,14 +696,14 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 {
                     "PlanetA", new List<CaptureBaseData>
                     {
-                        new CaptureBaseData("PlanetA", "BaseA", "Base A", CaptureBaseType.Ground,
+                        new CaptureBaseData("PlanetA", "BaseA", "Base A", "Base A", CaptureBaseType.Ground,
                             currentOwningFaction: 1)
                     }
                 },
                 {
                     "PlanetB", new List<CaptureBaseData>
                     {
-                        new CaptureBaseData("PlanetB", "BaseB", "Base B", CaptureBaseType.Ground,
+                        new CaptureBaseData("PlanetB", "BaseB", "Base B", "Base B", CaptureBaseType.Ground,
                             currentOwningFaction: 2)
                     }
                 }
@@ -734,11 +734,11 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 {
                     "PlanetA", new List<CaptureBaseData>
                     {
-                        new CaptureBaseData("PlanetA", "BaseA1", "Base A1", CaptureBaseType.Ground,
+                        new CaptureBaseData("PlanetA", "BaseA1", "Base A1", "Base A1", CaptureBaseType.Ground,
                             currentOwningFaction: 1),
-                        new CaptureBaseData("PlanetA", "BaseA2", "Base A2", CaptureBaseType.Ground,
+                        new CaptureBaseData("PlanetA", "BaseA2", "Base A2", "Base A2", CaptureBaseType.Ground,
                             currentOwningFaction: 1),
-                        new CaptureBaseData("PlanetA", "BaseA3", "Base A3", CaptureBaseType.Ground,
+                        new CaptureBaseData("PlanetA", "BaseA3", "Base A3", "Base A3", CaptureBaseType.Ground,
                             currentOwningFaction: 2),
                         null
                     }
@@ -772,7 +772,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 {
                     "PlanetA", new List<CaptureBaseData>
                     {
-                        new CaptureBaseData("PlanetA", "BaseA", "Base A", CaptureBaseType.Ground,
+                        new CaptureBaseData("PlanetA", "BaseA", "Base A", "Base A", CaptureBaseType.Ground,
                             currentOwningFaction: 7)
                     }
                 }

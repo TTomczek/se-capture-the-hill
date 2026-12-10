@@ -138,10 +138,13 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                 .Select(character => character.ControllerInfo.ControllingIdentityId).ToList();
             var playersNotKnowingThisBase = playerIdsInSphere
                 .Except(_gameStateProvider.GetPlayersWhoDiscoveredBase(CaptureBaseGrid.Name)).ToList();
-            HandleBaseDiscovery(playersNotKnowingThisBase);
+            HandleBaseDiscovery(playersNotKnowingThisBase, CaptureBaseGrid.PositionComp.GetPosition(),
+                _captureBaseData.BaseName,
+                _captureBaseData.BasicDisplayName);
         }
 
-        private void HandleBaseDiscovery(List<long> playerIdsInSphere)
+        private void HandleBaseDiscovery(List<long> playerIdsInSphere, Vector3D basePosition, string baseName,
+            string baseBasicDisplayName)
         {
             if (ModConfiguration.Instance.BroadcastBaseDiscoveryToFaction)
             {
@@ -156,7 +159,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                     else
                     {
                         CthLogger.Info($"Player {playerId} has no faction, sending individual GPS");
-                        CreateGps(CaptureBaseGrid.PositionComp.GetPosition(), CaptureBaseGrid.DisplayName, playerId);
+                        CreateGps(basePosition, baseBasicDisplayName, playerId);
                     }
                 }
 
@@ -166,17 +169,17 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             {
                 CthLogger.Info(
                     $"Player faction broadcast disabled, sending individual GPS to {playerIdsInSphere.Count} players");
-                CreateGps(CaptureBaseGrid.PositionComp.GetPosition(), CaptureBaseGrid.DisplayName, playerIdsInSphere);
+                CreateGps(basePosition, baseBasicDisplayName, playerIdsInSphere);
             }
 
-            _gameStateProvider.AddPlayersToBaseDiscovery(CaptureBaseGrid.Name, playerIdsInSphere);
+            _gameStateProvider.AddPlayersToBaseDiscovery(baseName, playerIdsInSphere);
 
             if (playerIdsInSphere.Count == 0)
             {
                 return;
             }
 
-            CthLogger.Debug($"Adding {playerIdsInSphere.Count} players to base discovery for {CaptureBaseGrid.Name}");
+            CthLogger.Debug($"Adding {playerIdsInSphere.Count} players to base discovery for {baseName}");
         }
 
         private void BroadcastBaseDiscoveryToFaction(HashSet<IMyFaction> factions)
