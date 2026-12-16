@@ -8,10 +8,8 @@ using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
-using Sandbox.ModAPI;
 using VRage.Game;
 using VRage.Game.GUI.TextPanel;
-using VRage.Game.ModAPI;
 using VRageMath;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
@@ -22,6 +20,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
         private readonly CthCubeGrid _captureBaseGrid;
         private readonly IGameStateAccessorProvider _gameStateProvider;
         private readonly IApiGatewayProvider _apiGatewayProvider;
+        private readonly ModConfiguration _modConfiguration;
         private readonly int _requiredCaptureTime;
         private int _run10ThFrameCounter;
 
@@ -29,12 +28,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             CaptureBaseData captureBaseData,
             CthCubeGrid captureBaseGrid,
             IGameStateAccessorProvider gameStateProvider,
-            IApiGatewayProvider apiGatewayProvider
+            IApiGatewayProvider apiGatewayProvider,
+            ModConfiguration modConfiguration
         ) {
             _captureBaseData = captureBaseData;
             _captureBaseGrid = captureBaseGrid;
             _gameStateProvider = gameStateProvider;
             _apiGatewayProvider = apiGatewayProvider;
+            _modConfiguration = modConfiguration;
 
             _requiredCaptureTime = ConfigByTypeHelper.GetCaptureTimeByBaseType(_captureBaseData.CaptureBaseType);
         }
@@ -80,13 +81,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             string baseName,
             string baseBasicDisplayName
         ) {
-            if (ModConfiguration.Instance.BroadcastBaseDiscoveryToFaction)
+            if (_modConfiguration.BroadcastBaseDiscoveryToFaction)
             {
-                HashSet<IMyFaction> factionsOfPlayers = new HashSet<IMyFaction>();
+                var factionIds = new HashSet<long>();
+                var factionsOfPlayers = new List<CthFaction>();
                 foreach (var playerId in playerIdsInSphere)
                 {
-                    var playerFaction = MyAPIGateway.Session.Factions.TryGetPlayerFaction(playerId);
-                    if (playerFaction != null)
+                    var playerFaction = _apiGatewayProvider.TryGetPlayerFaction(playerId);
+                    if (playerFaction != null && factionIds.Add(playerFaction.FactionId))
                     {
                         factionsOfPlayers.Add(playerFaction);
                     }
@@ -117,14 +119,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
         }
 
         private void BroadcastBaseDiscoveryToFaction(
-            HashSet<IMyFaction> factions,
+            List<CthFaction> factions,
             Vector3D basePosition,
             string baseName,
             string baseBasicDisplayName
         ) {
             foreach (var faction in factions)
             {
-                var playersInFaction = faction.Members.Select(member => member.Key).ToList();
+                var playersInFaction = faction.Members.Select(member => member.PlayerId).ToList();
                 var playersWhoKnowsThisBase =
                     _gameStateProvider.GetPlayersWhoDiscoveredBase(baseName);
                 var playersWhoDontKnowThisBase = playersInFaction.Except(playersWhoKnowsThisBase).ToList();
@@ -148,16 +150,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             string name,
             long playerId
         ) {
-            var gpsPoint = MyAPIGateway.Session.GPS.Create(
-                name,
-                name,
-                position,
-                true
-            );
-
             CthLogger.Debug(
                 $"Creating GPS for player {playerId} at {position} with name {name}, because they discovered {_captureBaseGrid.DisplayName}");
-            MyAPIGateway.Session.GPS.AddGps(playerId, gpsPoint);
+            _apiGatewayProvider.AddGps(playerId, name, position);
         }
 
         // Capturing logic
@@ -219,7 +214,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                     continue;
                 }
 
-                var playerFaction = MyAPIGateway.Session.Factions.TryGetPlayerFaction(ownerId);
+                var playerFaction = _apiGatewayProvider.TryGetPlayerFaction(ownerId);
                 CthLogger.Debug($"Owner {ownerId} faction: {(playerFaction != null ? playerFaction.Name : "None")}");
                 if (playerFaction == null)
                 {
@@ -233,8 +228,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                 }
 
                 factionCount[playerFaction.FactionId] += vehicle.GridSize == MyCubeSize.Large
-                    ? ModConfiguration.Instance.DominanceStrengthLargeGrid
-                    : ModConfiguration.Instance.DominanceStrengthSmallGrid;
+                    ? _modConfiguration.DominanceStrengthLargeGrid
+                    : _modConfiguration.DominanceStrengthSmallGrid;
             }
 
             if (factionCount.Count == 0)
@@ -260,11 +255,10 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
         private void NotifyPlayerToJoinFaction(
             long playerId
         ) {
-            var player = MyAPIGateway.Players.TryGetSteamId(playerId);
+            var player = _apiGatewayProvider.TryGetSteamId(playerId);
             var messageContent = "You need to join a faction to capture this.";
             var message = new CthMessage(MessageType.ShowMessageToPlayer, messageContent);
-            var encodedMessage = MyAPIGateway.Utilities.SerializeToBinary(message);
-            MyAPIGateway.Multiplayer.SendMessageTo(NetworkChannels.ServerToClient, encodedMessage, player);
+            _apiGatewayProvider.SendMessageTo(NetworkChannels.ServerToClient, message, player);
         }
 
         public void CheckUranium(

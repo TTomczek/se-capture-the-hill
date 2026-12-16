@@ -23,6 +23,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
         private CaptureBaseData _captureBaseData;
         private readonly IApiGatewayProvider _apiGatewayProvider = StaticApiProvider.ApiGatewayProvider;
         private readonly IGameStateAccessorProvider _gameStateProvider = StaticApiProvider.GameStateAccessorProvider;
+        private readonly ModConfiguration _modConfiguration = ModConfiguration.Instance;
         public MyCubeGrid CaptureBaseGrid { get; private set; }
         private BoundingSphereD _captureSphere;
         private BoundingSphereD _discoverySphere;
@@ -82,7 +83,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
 
             var cthCubeGrid = CthCubeGrid.FromMyCubeGrid(CaptureBaseGrid);
             _captureBaseGameLogicService = new CaptureBaseGameLogicService(
-                _captureBaseData, cthCubeGrid, _gameStateProvider, _apiGatewayProvider);
+                _captureBaseData, cthCubeGrid, _gameStateProvider, _apiGatewayProvider, _modConfiguration);
         }
 
         public override void UpdateAfterSimulation10() {

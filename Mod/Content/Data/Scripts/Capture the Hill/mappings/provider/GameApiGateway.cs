@@ -36,17 +36,24 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider
             }
         }
 
-        private void HandleMessageEnteredSender(ulong sender, string messageText, ref bool sendToOthers)
-        {
+        private void HandleMessageEnteredSender(
+            ulong sender,
+            string messageText,
+            ref bool sendToOthers
+        ) {
             if (_messageEnteredSender != null)
             {
                 _messageEnteredSender(sender, messageText, ref sendToOthers);
             }
         }
 
-        public void SpawnPrefab(List<CthCubeGrid> spawnedCthGrids, string prefabSubtypeId, Vector3D position,
-            Vector3D[] orientation, Action callback)
-        {
+        public void SpawnPrefab(
+            List<CthCubeGrid> spawnedCthGrids,
+            string prefabSubtypeId,
+            Vector3D position,
+            Vector3D[] orientation,
+            Action callback
+        ) {
             List<IMyCubeGrid> spawnedGrids = new List<IMyCubeGrid>();
             MyAPIGateway.PrefabManager.SpawnPrefab(
                 spawnedGrids,
@@ -71,70 +78,104 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider
             );
         }
 
-        public void GetEntities(List<CthEntity> entities, Func<IMyEntity, bool> collect)
-        {
+        public void GetEntities(
+            List<CthEntity> entities,
+            Func<IMyEntity, bool> collect
+        ) {
             var myEntities = new HashSet<IMyEntity>();
             MyAPIGateway.Entities.GetEntities(myEntities, collect);
             entities.AddRange(CthEntity.FromMyEntities(myEntities));
         }
 
-        public float CalculateNaturalGravityAtPosition(Vector3D position)
-        {
+        public float CalculateNaturalGravityAtPosition(
+            Vector3D position
+        ) {
             // ReSharper disable once RedundantAssignment
             var gravityInterference = 0f;
             return MyAPIGateway.Physics.CalculateNaturalGravityAt(position, out gravityInterference).Length();
         }
 
-        public void ShowMessage(string sender, string message)
-        {
+        public void ShowMessage(
+            string sender,
+            string message
+        ) {
             MyAPIGateway.Utilities.ShowMessage(sender, message);
         }
 
-        public void SendMessageTo(ushort id, CthMessage message, ulong steamId)
-        {
+        public void SendMessageTo(
+            ushort id,
+            CthMessage message,
+            ulong steamId
+        ) {
             var serializedMessage = MyAPIGateway.Utilities.SerializeToBinary(message);
             MyAPIGateway.Multiplayer.SendMessageTo(NetworkChannels.ServerToClient, serializedMessage,
                 steamId);
         }
 
-        public CthFaction TryGetFactionById(long factionId)
-        {
+        public CthFaction TryGetFactionById(
+            long factionId
+        ) {
             var myFaction = MyAPIGateway.Session.Factions.TryGetFactionById(factionId);
             return myFaction != null ? CthFaction.FromIMyFaction(myFaction) : null;
         }
 
-        public void ShowNotification(string message, int disappearTimeMs = 2000, string font = "White")
-        {
+        public CthFaction TryGetPlayerFaction(
+            long identityId
+        ) {
+            var myFaction = MyAPIGateway.Session.Factions.TryGetPlayerFaction(identityId);
+            return myFaction != null ? CthFaction.FromIMyFaction(myFaction) : null;
+        }
+
+        public void AddGps(
+            long identityId,
+            string name,
+            Vector3D position
+        ) {
+            var gpsPoint = MyAPIGateway.Session.GPS.Create(name, name, position, true);
+            MyAPIGateway.Session.GPS.AddGps(identityId, gpsPoint);
+        }
+
+        public void ShowNotification(
+            string message,
+            int disappearTimeMs = 2000,
+            string font = "White"
+        ) {
             MyAPIGateway.Utilities.ShowNotification(message, disappearTimeMs, font);
         }
 
-        public T SerializeFromBinary<T>(byte[] data)
-        {
+        public T SerializeFromBinary<T>(
+            byte[] data
+        ) {
             return MyAPIGateway.Utilities.SerializeFromBinary<T>(data);
         }
 
-        public bool IsDedicated()
-        {
+        public bool IsDedicated() {
             return MyAPIGateway.Utilities.IsDedicated;
         }
 
-        public void RegisterSecureMessageHandler(ushort msgId, Action<ushort, byte[], ulong, bool> handler)
-        {
+        public void RegisterSecureMessageHandler(
+            ushort msgId,
+            Action<ushort, byte[], ulong, bool> handler
+        ) {
             MyAPIGateway.Multiplayer.RegisterSecureMessageHandler(msgId, handler);
         }
 
-        public void UnregisterSecureMessageHandler(ushort msgId, Action<ushort, byte[], ulong, bool> handler)
-        {
+        public void UnregisterSecureMessageHandler(
+            ushort msgId,
+            Action<ushort, byte[], ulong, bool> handler
+        ) {
             MyAPIGateway.Multiplayer.UnregisterSecureMessageHandler(msgId, handler);
         }
 
-        public ulong TryGetSteamId(long identityId)
-        {
+        public ulong TryGetSteamId(
+            long identityId
+        ) {
             return MyAPIGateway.Players.TryGetSteamId(identityId);
         }
 
-        public List<CthPlayer> GetPlayers(Func<IMyPlayer, bool> collect)
-        {
+        public List<CthPlayer> GetPlayers(
+            Func<IMyPlayer, bool> collect
+        ) {
             var myPlayers = new List<IMyPlayer>();
             MyAPIGateway.Players.GetPlayers(myPlayers, collect);
             return CthPlayer.FromIMyPlayers(myPlayers);
