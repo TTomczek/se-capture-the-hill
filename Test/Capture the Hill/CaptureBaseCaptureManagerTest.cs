@@ -18,8 +18,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
     public sealed class CaptureBaseCaptureManagerTest
     {
         [TestInitialize]
-        public void ClassInitialize()
-        {
+        public void ClassInitialize() {
             ModConfiguration.Instance = new ModConfiguration(groundBaseCaptureTimeInSeconds: 3,
                 atmosphereBaseCaptureTimeInSeconds: 5, spaceBaseCaptureTimeInSeconds: 10, pointsPerOwnedPlanet: 5,
                 pointsForFactionToWin: 5);
@@ -31,8 +30,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that when a base is unowned and being captured by a faction, the capture progress increases correctly, and the appropriate notifications are sent to the players in the dominating faction.
          */
         [TestMethod]
-        public void TestCaptureProgressOfUnownedBase()
-        {
+        public void TestCaptureProgressOfUnownedBase() {
             // Arrange
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
             apiGatewayMock.Setup(m => m.SendMessageTo(It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
@@ -95,8 +93,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that when a base is unowned and is completely captured by a faction, the capture progress reaches the maximum, and the appropriate notifications are sent to the players in the dominating faction.
          */
         [TestMethod]
-        public void TestCapturingOfUnownedBase()
-        {
+        public void TestCapturingOfUnownedBase() {
             // Arrange
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
             apiGatewayMock.Setup(m => m.SendMessageTo(It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
@@ -160,8 +157,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that when a base is already owned by a faction and is being captured by another faction, the capture progress updates correctly, and the appropriate notifications are sent to the players in the dominating faction.
          */
         [TestMethod]
-        public void TestCaptureProgressOfOwnedBase()
-        {
+        public void TestCaptureProgressOfOwnedBase() {
             // Arrange
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
             apiGatewayMock.Setup(m => m.SendMessageTo(It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
@@ -223,8 +219,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that when a base is owned by a faction and there are no attackers, the capture progress remains unchanged, and no notifications are sent to the players in the owning faction.
          */
         [TestMethod]
-        public void TestCaptureProgressOfOwnedBaseWithNoAttackers()
-        {
+        public void TestCaptureProgressOfOwnedBaseWithNoAttackers() {
             // Arrange
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
 
@@ -264,8 +259,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that when a base is owned by a faction and is being captured by another faction, the capture progress decreases correctly, and the appropriate notifications are sent to the players in the owning faction.
          */
         [TestMethod]
-        public void TestLossOfOwnedBase()
-        {
+        public void TestLossOfOwnedBase() {
             // Arrange
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
             apiGatewayMock.Setup(m => m.SendMessageTo(It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
@@ -326,8 +320,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that when a base is owned by a faction and there are no attackers, the capture progress remains unchanged, and no notifications are sent to the players in the owning faction.
          */
         [TestMethod]
-        public void TestNoChangeWhenNoOnePresent()
-        {
+        public void TestNoChangeWhenNoOnePresent() {
             // Arrange
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
             apiGatewayMock.Setup(api =>
@@ -376,8 +369,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that when a base is captured by faction a and then faction b, the capture progress resets to 0 and the appropriate notifications are sent to the players in the owning faction.
          */
         [TestMethod]
-        public void TestResetCaptureProgressWhenAttackersChange()
-        {
+        public void TestResetCaptureProgressWhenAttackersChange() {
             // Arrange
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
             apiGatewayMock.Setup(api =>
@@ -426,8 +418,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that a base gets neutral when the capture progress reaches 0, and the appropriate notifications are sent to the players in the previous owning faction.
          */
         [TestMethod]
-        public void TestShouldHaveZeroCaptureProgressWhenChanging()
-        {
+        public void TestShouldHaveZeroCaptureProgressWhenChanging() {
             // Arrange
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
             apiGatewayMock.Setup(api =>
@@ -523,8 +514,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that when a null CaptureBaseData is present in the list, it is skipped and does not cause any exceptions or errors, and the valid CaptureBaseData is processed correctly.
          */
         [TestMethod]
-        public void TestNullCaptureBaseData()
-        {
+        public void TestNullCaptureBaseData() {
             // Arrange
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
             apiGatewayMock.Setup(api =>
@@ -565,8 +555,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that when a base is already fully captured by the dominating faction, the capture progress remains unchanged, and no notifications are sent to the players in the owning faction.
          */
         [TestMethod]
-        public void TestNoCaptureProgressWhenAlreadyFullyCaptured()
-        {
+        public void TestNoCaptureProgressWhenAlreadyFullyCaptured() {
             // Arrange
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
 
@@ -607,8 +596,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that when a base is owned by a faction and is being attacked by another faction, the appropriate notifications are sent to the players in the owning faction when the base is under attack.
          */
         [TestMethod]
-        public void TestShouldNotifyWhenAttackedAfterCapture()
-        {
+        public void TestShouldNotifyWhenAttackedAfterCapture() {
             // Arrange
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
             apiGatewayMock.Setup(api =>
@@ -688,8 +676,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that when a planet is fully owned by a faction, the appropriate points are awarded to that faction during the UpdatePoints method.
          */
         [TestMethod]
-        public void UpdatePoints_AwardsPointsForEveryFullyOwnedPlanet()
-        {
+        public void UpdatePoints_AwardsPointsForEveryFullyOwnedPlanet() {
             // Arrange
             var basesPerPlanet = new Dictionary<string, List<CaptureBaseData>>
             {
@@ -726,8 +713,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that when a planet has a null base, it is ignored in the calculation of planet dominance, and the faction with the most bases receives the appropriate points during the UpdatePoints method.
          */
         [TestMethod]
-        public void UpdatePoints_IgnoresNullBasesWhenCalculatingPlanetDominance()
-        {
+        public void UpdatePoints_IgnoresNullBasesWhenCalculatingPlanetDominance() {
             // Arrange
             var basesPerPlanet = new Dictionary<string, List<CaptureBaseData>>
             {
@@ -760,11 +746,40 @@ namespace CaptureTheHillTest.Capture_the_Hill
         }
 
         /**
+         * Test that when a planet has a tie in base ownership between factions, no dominance points are awarded to any faction during the UpdatePoints method.
+         */
+        [TestMethod]
+        public void UpdatePoints_WhenBaseCountsAreTied_DoesNotAwardPlanetDominancePoints() {
+            // Arrange
+            var basesPerPlanet = new Dictionary<string, List<CaptureBaseData>>
+            {
+                {
+                    "PlanetA", new List<CaptureBaseData>
+                    {
+                        new CaptureBaseData("PlanetA", "BaseA1", "Base A1", "Base A1", CaptureBaseType.Ground,
+                            currentOwningFaction: 1),
+                        new CaptureBaseData("PlanetA", "BaseA2", "Base A2", "Base A2", CaptureBaseType.Atmosphere,
+                            currentOwningFaction: 2)
+                    }
+                }
+            };
+            var state = new Mock<IGameStateAccessorProvider>();
+            state.Setup(s => s.GetAllBasesPerPlanet()).Returns(basesPerPlanet);
+            state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
+            var manager = new CaptureBaseCaptureManager(new Mock<IApiGatewayProvider>().Object, state.Object);
+
+            // Act
+            manager.UpdatePoints();
+
+            // Assert
+            state.Verify(s => s.AddPointsToFaction(It.IsAny<long>(), It.IsAny<int>()), Times.Never);
+        }
+
+        /**
          * Test that when a faction reaches the win threshold during the UpdatePoints method, the winner is recorded and a broadcast message is sent to all players.
          */
         [TestMethod]
-        public void UpdatePoints_WhenOwnedPlanetReachesWinThreshold_SetsWinnerAndBroadcasts()
-        {
+        public void UpdatePoints_WhenOwnedPlanetReachesWinThreshold_SetsWinnerAndBroadcasts() {
             // Arrange
             var state = new Mock<IGameStateAccessorProvider>();
             state.Setup(s => s.GetAllBasesPerPlanet()).Returns(new Dictionary<string, List<CaptureBaseData>>
@@ -810,8 +825,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that when the PrintLeaderboard method is called and there are existing scores, the leaderboard is sent to all players with the scores ordered by points and factions without a resolvable name are omitted.
          */
         [TestMethod]
-        public void PrintLeaderboard_WhenScoresExist_SendsOrderedNamedFactionScoresToPlayers()
-        {
+        public void PrintLeaderboard_WhenScoresExist_SendsOrderedNamedFactionScoresToPlayers() {
             // Arrange
             var state = new Mock<IGameStateAccessorProvider>();
             state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>
@@ -859,8 +873,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that when the PrintLeaderboard method is called and there are no existing scores, an empty leaderboard message is sent to all players.
          */
         [TestMethod]
-        public void PrintLeaderboard_WhenNoScoresExist_SendsEmptyLeaderboardToPlayers()
-        {
+        public void PrintLeaderboard_WhenNoScoresExist_SendsEmptyLeaderboardToPlayers() {
             // Arrange
             var state = new Mock<IGameStateAccessorProvider>();
             state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
@@ -894,8 +907,9 @@ namespace CaptureTheHillTest.Capture_the_Hill
         [DataRow(CaptureBaseType.Atmosphere, 5)]
         [DataRow(CaptureBaseType.Space, 10)]
         public void UpdateBaseCaptureProgress_WhenOneBelowTypeThreshold_CapturesBase(
-            CaptureBaseType captureBaseType, int requiredProgress)
-        {
+            CaptureBaseType captureBaseType,
+            int requiredProgress
+        ) {
             // Arrange
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
             apiGatewayMock.Setup(api => api.GetPlayers(It.IsAny<Func<IMyPlayer, bool>>()))
@@ -933,8 +947,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
          * Test that when a base is being captured by a faction and the last notified faction is the same as the current dominating faction, no duplicate capture messages are sent to the players in that faction.
          */
         [TestMethod]
-        public void UpdateBaseCaptureProgress_WhenAttackerWasAlreadyNotified_DoesNotRepeatCaptureMessage()
-        {
+        public void UpdateBaseCaptureProgress_WhenAttackerWasAlreadyNotified_DoesNotRepeatCaptureMessage() {
             // Arrange
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
             apiGatewayMock.Setup(api => api.GetPlayers(It.IsAny<Func<IMyPlayer, bool>>()))

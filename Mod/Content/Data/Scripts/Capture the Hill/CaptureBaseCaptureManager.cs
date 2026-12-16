@@ -16,15 +16,17 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
         private readonly IApiGatewayProvider _apiGatewayProvider;
         private readonly IGameStateAccessorProvider _gameStateProvider;
 
-        public CaptureBaseCaptureManager(IApiGatewayProvider apiGatewayProvider,
-            IGameStateAccessorProvider gameStateProvider)
-        {
+        public CaptureBaseCaptureManager(
+            IApiGatewayProvider apiGatewayProvider,
+            IGameStateAccessorProvider gameStateProvider
+        ) {
             _apiGatewayProvider = apiGatewayProvider;
             _gameStateProvider = gameStateProvider;
         }
 
-        public void UpdateBaseCaptureProgress(Dictionary<string, List<CaptureBaseData>> basesPerPlanet)
-        {
+        public void UpdateBaseCaptureProgress(
+            Dictionary<string, List<CaptureBaseData>> basesPerPlanet
+        ) {
             var captureBases = GetAllBases(basesPerPlanet);
 
             foreach (var cp in captureBases)
@@ -114,8 +116,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             }
         }
 
-        public void UpdatePoints()
-        {
+        public void UpdatePoints() {
             var basesPerPlanet = _gameStateProvider.GetAllBasesPerPlanet();
             foreach (var basesOfPlanetEntry in basesPerPlanet)
             {
@@ -139,15 +140,13 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             }
         }
 
-        public void PrintLeaderboard()
-        {
+        public void PrintLeaderboard() {
             var leaderboardString = LeaderboardMessage.GetLeaderboardMessage(_apiGatewayProvider,
                 _gameStateProvider.GetPointsPerFaction());
             SendToAllPlayer.SendToAllPlayers(_apiGatewayProvider, leaderboardString);
         }
 
-        private void CheckWin()
-        {
+        private void CheckWin() {
             var allPointsOfFactions = _gameStateProvider.GetPointsPerFaction();
             if (allPointsOfFactions.Count == 0)
             {
@@ -172,8 +171,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             CthLogger.Info($"{factionName} wins");
         }
 
-        private static long IsPlanetOwnedBySingleFaction(List<CaptureBaseData> basesOfPlanet)
-        {
+        private static long IsPlanetOwnedBySingleFaction(
+            List<CaptureBaseData> basesOfPlanet
+        ) {
             long owningFactionId = 0;
             foreach (var baseLogic in basesOfPlanet)
             {
@@ -200,8 +200,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             return owningFactionId;
         }
 
-        private static long GetDominatingFaction(List<CaptureBaseData> basesOfPlanet)
-        {
+        private static long GetDominatingFaction(
+            List<CaptureBaseData> basesOfPlanet
+        ) {
             Dictionary<long, int> factionBaseCount = new Dictionary<long, int>();
             foreach (var baseLogic in basesOfPlanet)
             {
@@ -221,12 +222,16 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                 return 0;
             }
 
-            var dominatingFaction = factionBaseCount.Aggregate((l, r) => l.Value > r.Value ? l : r).Key;
-            return dominatingFaction;
+            var highestBaseCount = factionBaseCount.Values.Max();
+            var factionsWithHighestCount = factionBaseCount
+                .Where(entry => entry.Value == highestBaseCount)
+                .ToList();
+            return factionsWithHighestCount.Count == 1 ? factionsWithHighestCount[0].Key : 0;
         }
 
-        private static List<CaptureBaseData> GetAllBases(Dictionary<string, List<CaptureBaseData>> basesPerPlanet)
-        {
+        private static List<CaptureBaseData> GetAllBases(
+            Dictionary<string, List<CaptureBaseData>> basesPerPlanet
+        ) {
             var allBases = new List<CaptureBaseData>();
             foreach (var baseList in basesPerPlanet.Values)
             {

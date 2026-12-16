@@ -5,25 +5,71 @@ This project is a mod for the game Space Enginners by Keen Software House.
 This mod aims to provide a capture the hill game mode for multiplayer servers. The mod is not intended to be used in single player games.
 Players will be able to capture astronimical objects in space by gaining control over the majority of capture points scattered across the object.
 
-## Roles
-Name|Description
----|---
-Server|The server is the host of the game. It is responsible for managing the game state and sending updates to the clients. It can be a dedicated server or a player-hosted server.
-Client|The client is a player in the game. It is responsible for sending input to the server and rendering the game state received from the server.
+## Requirement implementation status
+ID|Status
+--|---
+0001|Implemented
+0002|Implemented
+0003|Implemented
+0004|Implemented
+0005|Implemented
+0006|Implemented
+0007|Implemented
+0008|Implemented
+0009|Implemented
 
+## Requirements descriptions
+This section contains the detailed descriptions of the requirements for the mod. Each requirement has a unique ID, a summary and a date of creation followed by the description.
 
-## Requirements
-Requirements consist of a unique id, the date of creation, a description, a type and a status.
-The description is a summary explaining the requirement.
-The type is either R for requirement or C for change of an existing requirement.
-The status is either N for new, I for implemented or D for deprecated.
+#### 0001, Greeting of joining players, 2026-12-10
 
-ID| Creation date |Description|Type|Status
----|---------------|---|---|---
-1|2026-12-09|The mod should greet every new player on the server with a welcome message explaining briefly how to participate in the game mode.|R|I
-2|2026-12-09|Capure bases are spawned on planets. based on their size (radius) the number of bases is determined. 
+    Every player that joins the server should be greeted with a message in the chat. The message should contain information about the mod and how to play the game mode.
 
+#### 0002, Capture base spawning, 2026-12-10
 
+    On every planet capture bases should be spawned. Planets with a radius of under 20000 meters should have one capture at ground level.
+    Until 60000 meters radius planets shouls have two capture bases, one at ground level and one at 50% of the planetary gravity.
+    Planets with 60000 meters radius and above should have three capture bases, one at ground level, one at 50% of the planetary gravity and one at the outer edge of the planetary gravity.
+    The bases should be spawned with a maximal distance between each other on the planet. 
 
-### Known Bugs
-Generated GPS point for capture base contains capture progress in the name, which is not intended. The GPS point should only contain the name of the capture base.
+#### 0003, Capture base discovery, 2026-12-10
+
+    A gps point is created when a player gets into a configurable distance of a capture base.
+    A configuration option determines if the gps point is broadcasted to all players of the faction the player is in or only only to the player that discovered the capture base.
+
+#### 0004, Capture base capturing, 2026-12-10
+
+    A capture base can only be captured by a player in a faction. If a player that is not a member of a faction gets into the capture range of a base, he gets notified that he needs to be in a faction to capture the base.
+    A base can be captured by bringing a ship into the capture range of the base. The ship needs to be owned by a player that is a member of a faction.
+    The capture ranges of the bases are configurable and can be set to different values for each base type.
+    Ships have a capture strength. Small ships have a lower capture strength than large ships. The capture strength of a ship is configurable and can be set to different values for each grid size.
+    The faction with the highest capture strength in the capture range of a base will start to capture the base.
+    A base has a configurable capture time. Dominating a base for the capture time will result in the base being captured by the faction.
+    If the dominating faction changes during capturing the progress is reset to zero.
+    An already base can be captured by another faction by becoming the dominating faction in the capture range of the base.
+    The progress will then gradually decrease to zero until the base becomes neutral again. The base can then be captured by the new dominating faction.
+
+#### 0005, Capture event notifications, 2026-12-10
+
+    When a faction starts capturing a neutral base, every player on the server should be notified in the chat. The message names the capturing faction and the base.
+    When an already captured base starts being attacked by another faction, every player of the defending faction should be notified in the chat.
+    When a defending faction loses a base (its capture progress reaches zero), every player of that faction should be notified in the chat that the base has been lost. The base then becomes neutral.
+    When a base is captured by a faction, every player on the server should be notified in the chat. The message names the base and the capturing faction.
+    Notifications are sent to players connected to the server at the time of the event.
+
+#### 0006, Winning the game, 2026-12-10
+    
+    A faction wins the game by earning a configurable amount of points. Points are earned by capturing bases.
+    Points are given to the factions every minute. Factions get configurable points for every planet they control all bases on and planets they control the plurality of bases on.
+    
+#### 0007, Leaderboard, 2026-12-11
+
+    Every 30 minutes the current leaderboard is broadcasted to all players via the chat.
+
+#### 0008, Configuration, 2026-12-11
+
+    The mod should provide a configuration file that allows server owners to configure the mod to their needs. The configuration file should be in a human readable format and should be easy to edit.
+
+#### 0009, Chat commands, 2026-12-11
+
+    The mod should provide chat commands for players to interact with the mod. The commands should be activated by the /cth prefix.
