@@ -17,6 +17,7 @@ ID|Status
 0007|Implemented
 0008|Implemented
 0009|Implemented
+0010|Not implemented
 
 ## Requirements descriptions
 This section contains the detailed descriptions of the requirements for the mod. Each requirement has a unique ID, a summary and a date of creation followed by the description.
@@ -73,3 +74,12 @@ This section contains the detailed descriptions of the requirements for the mod.
 #### 0009, Chat commands, 2026-12-11
 
     The mod should provide chat commands for players to interact with the mod. The commands should be activated by the /cth prefix.
+
+#### 0010, Capture access between bases and planets, 2026-12-18
+
+    A faction that currently owns no capture bases may capture any ground or space base on any planet, including a base owned by another faction. This exception bypasses all adjacency and interplanetary access rules; atmosphere bases are not eligible under this exception.
+    For a faction that owns at least one base, capturing a base on the same planet requires an adjacent owned base. A base of a different type from an owned base is adjacent regardless of distance. A base of the same type is adjacent if it is among the three closest bases of that type to an owned base, ranked among all bases of that type on the planet regardless of ownership. Distance is Euclidean distance between world positions, and all bases tied at the third-closest distance are considered adjacent.
+    Capturing a base on another planet requires the faction to own a space base. A planet is reachable if it is among the two closest other planets, measured by planet-center distance, from any planet where the faction owns a space base. Ties at the two-planet cutoff are resolved randomly and the choices remain stable for the world save. Additional nearest links may be added only as needed to ensure every planet is reachable from every planet with a space base; fallback ties are also randomized once and saved. A planet without a space base may be a destination but cannot be a source for interplanetary expansion.
+    When entering a planet, any base of its highest available type may be captured as the entry base, with type order space, atmosphere, then ground. Capturing the entry base bypasses local adjacency; subsequent captures on that planet require normal local adjacency.
+    The adjacency and interplanetary access rules apply to every ownership change, including attacks on bases owned by another faction. Eligibility is checked continuously during capture. If the faction loses the required access, capture progress is immediately reset to zero.
+    When a qualifying ship is in range of a base that its faction cannot capture, notify the faction member or members who own or pilot the ship. The notification states the specific unmet access rule, such as lacking an adjacent owned base, lacking an owned space base for interplanetary expansion, or the target planet not being reachable. Send the notification once per player/base blocked episode; send it again only after the player leaves and re-enters range or the reason changes.
