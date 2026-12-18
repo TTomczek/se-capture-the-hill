@@ -15,13 +15,16 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
     {
         private readonly IApiGatewayProvider _apiGatewayProvider;
         private readonly IGameStateAccessorProvider _gameStateProvider;
+        private readonly ModConfiguration _configuration;
 
         public CaptureBaseCaptureManager(
             IApiGatewayProvider apiGatewayProvider,
-            IGameStateAccessorProvider gameStateProvider
+            IGameStateAccessorProvider gameStateProvider,
+            ModConfiguration configuration
         ) {
             _apiGatewayProvider = apiGatewayProvider;
             _gameStateProvider = gameStateProvider;
+            _configuration = configuration;
         }
 
         public void UpdateBaseCaptureProgress(
@@ -36,7 +39,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                     continue;
                 }
 
-                var baseCaptureTime = ConfigByTypeHelper.GetCaptureTimeByBaseType(cp.CaptureBaseType);
+                var baseCaptureTime =
+                    ConfigByTypeHelper.GetCaptureTimeByBaseType(cp.CaptureBaseType, _configuration);
 
                 // Nobody is capturing this base
                 if (cp.CurrentDominatingFaction == 0)
@@ -124,7 +128,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                 if (planetOwnedByFaction != 0)
                 {
                     _gameStateProvider.AddPointsToFaction(planetOwnedByFaction,
-                        ModConfiguration.Instance.PointsPerOwnedPlanet);
+                        _configuration.PointsPerOwnedPlanet, _configuration);
                 }
                 else
                 {
@@ -132,7 +136,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                     if (dominatingFaction != 0)
                     {
                         _gameStateProvider.AddPointsToFaction(dominatingFaction,
-                            ModConfiguration.Instance.PointsForPlanetDominance);
+                            _configuration.PointsForPlanetDominance, _configuration);
                     }
                 }
 
@@ -141,7 +145,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
         }
 
         public void PrintLeaderboard() {
-            var leaderboardString = LeaderboardMessage.GetLeaderboardMessage(_apiGatewayProvider,
+            var leaderboardString = LeaderboardMessage.GetLeaderboardMessage(_apiGatewayProvider, _configuration,
                 _gameStateProvider.GetPointsPerFaction());
             SendToAllPlayer.SendToAllPlayers(_apiGatewayProvider, leaderboardString);
         }
@@ -154,7 +158,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             }
 
             var winningFaction = allPointsOfFactions
-                .Where((l, r) => l.Value >= ModConfiguration.Instance.PointsForFactionToWin)
+                .Where((l, r) => l.Value >= _configuration.PointsForFactionToWin)
                 .Select((entry) => entry.Key)
                 .FirstOrDefault(factionId => FactionUtils.GetFactionNameById(_apiGatewayProvider, factionId) != "N/A");
 

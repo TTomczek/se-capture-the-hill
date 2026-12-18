@@ -4,6 +4,7 @@ using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
 using Sandbox.Game.Entities;
 using Sandbox.ModAPI;
@@ -23,8 +24,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
         private CaptureBaseData _captureBaseData;
         private readonly IApiGatewayProvider _apiGatewayProvider = StaticApiProvider.ApiGatewayProvider;
         private readonly IGameStateAccessorProvider _gameStateProvider = StaticApiProvider.GameStateAccessorProvider;
-        private readonly ModConfiguration _modConfiguration = ModConfiguration.Instance;
-        public MyCubeGrid CaptureBaseGrid { get; private set; }
+        private ModConfiguration _modConfiguration;
+        private MyCubeGrid CaptureBaseGrid { get; set; }
         private BoundingSphereD _captureSphere;
         private BoundingSphereD _discoverySphere;
 
@@ -35,55 +36,61 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
         ) {
             base.Init(captureBaseGrid);
             CaptureBaseGrid = (MyCubeGrid)Entity;
-
-            _gameStateProvider.GetBaseDataByBaseName(CaptureBaseGrid.Name, ref _captureBaseData);
-            if (_captureBaseData == null)
-            {
-                CthLogger.Info(
-                    $"CaptureBaseData is null for {CaptureBaseGrid.Name} in Init, will retry in next frame.");
-                NeedsUpdate = MyEntityUpdateEnum.EACH_FRAME;
-                return;
-            }
-
-            var captureRadius = ConfigByTypeHelper.GetCaptureRadiusByBaseType(_captureBaseData.CaptureBaseType);
-            var discoveryRadius = ConfigByTypeHelper.GetDiscoveryRadiusByBaseType(_captureBaseData.CaptureBaseType);
-
-            var position = CaptureBaseGrid.PositionComp.GetPosition();
-            _captureSphere = new BoundingSphereD(position, captureRadius);
-            _discoverySphere = new BoundingSphereD(position, discoveryRadius);
-
-            InitializeCaptureBaseGameLogicService();
             NeedsUpdate = MyEntityUpdateEnum.BEFORE_NEXT_FRAME;
         }
 
         public override void UpdateOnceBeforeFrame() {
+            var serverSession = CthServerSession.Instance;
+            if (serverSession != null && !serverSession.IsServer)
+            {
+                NeedsUpdate = MyEntityUpdateEnum.NONE;
+                return;
+            }
+
+            if (!TryInitialize())
+            {
+                NeedsUpdate = MyEntityUpdateEnum.BEFORE_NEXT_FRAME;
+                return;
+            }
+
             NeedsUpdate = MyEntityUpdateEnum.EACH_10TH_FRAME | MyEntityUpdateEnum.EACH_100TH_FRAME;
             CthLogger.Debug("CaptureBaseGameLogic initialized for " + CaptureBaseGrid.DisplayName);
         }
 
-        public override void UpdateBeforeSimulation() {
-            _gameStateProvider.GetBaseDataByBaseName(CaptureBaseGrid.Name, ref _captureBaseData);
+        private bool TryInitialize() {
+            if (_captureBaseGameLogicService != null)
+            {
+                return true;
+            }
 
+            ModConfiguration configuration;
+            if (CthServerSession.Instance == null || !ModConfiguration.TryGetLoaded(out configuration))
+            {
+                return false;
+            }
+
+            _gameStateProvider.GetBaseDataByBaseName(CaptureBaseGrid.Name, ref _captureBaseData);
             if (_captureBaseData == null)
             {
-                return;
+                CthLogger.Debug(
+                    $"CaptureBaseData is null for {CaptureBaseGrid.Name} in Init, will retry in next frame.");
+                NeedsUpdate = MyEntityUpdateEnum.EACH_FRAME;
+                return false;
             }
 
-            CthLogger.Info(
-                $"Successfully fetched CaptureBaseData for {CaptureBaseGrid.Name} in UpdateBeforeSimulation. Setting NeedsUpdate.");
-            InitializeCaptureBaseGameLogicService();
-            NeedsUpdate = MyEntityUpdateEnum.BEFORE_NEXT_FRAME;
-        }
-
-        private void InitializeCaptureBaseGameLogicService() {
-            if (_captureBaseData == null || _captureBaseGameLogicService != null)
-            {
-                return;
-            }
-
+            _modConfiguration = configuration;
             var cthCubeGrid = CthCubeGrid.FromMyCubeGrid(CaptureBaseGrid);
+            var captureRadius = ConfigByTypeHelper.GetCaptureRadiusByBaseType(
+                _captureBaseData.CaptureBaseType, _modConfiguration);
+            var discoveryRadius = ConfigByTypeHelper.GetDiscoveryRadiusByBaseType(
+                _captureBaseData.CaptureBaseType, _modConfiguration);
+            var position = CaptureBaseGrid.PositionComp.GetPosition();
+            _captureSphere = new BoundingSphereD(position, captureRadius);
+            _discoverySphere = new BoundingSphereD(position, discoveryRadius);
+
             _captureBaseGameLogicService = new CaptureBaseGameLogicService(
                 _captureBaseData, cthCubeGrid, _gameStateProvider, _apiGatewayProvider, _modConfiguration);
+            return true;
         }
 
         public override void UpdateAfterSimulation10() {

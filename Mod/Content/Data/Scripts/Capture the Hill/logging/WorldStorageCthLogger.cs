@@ -15,8 +15,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging
         private static readonly Queue<string> LogQueue = new Queue<string>();
         private static bool _loggerActivated = true;
 
-        public void StartLogging()
-        {
+        public void StartLogging() {
             var logFileName = string.Format(LogFileNamePattern, DateTime.Now);
             _currentLogFileWriter =
                 MyAPIGateway.Utilities.WriteFileInWorldStorage(logFileName, typeof(WorldStorageCthLogger));
@@ -50,28 +49,31 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging
             });
         }
 
-        public void Info(string message)
-        {
+        public void Info(
+            string message
+        ) {
             FormatLog(message);
         }
 
-        public void Warning(string message)
-        {
+        public void Warning(
+            string message
+        ) {
             FormatLog(message, LogLevel.Warning);
         }
 
-        public void Error(string message)
-        {
+        public void Error(
+            string message
+        ) {
             FormatLog(message, LogLevel.Error);
         }
 
-        public void Debug(string message)
-        {
+        public void Debug(
+            string message
+        ) {
             FormatLog(message, LogLevel.Debug);
         }
 
-        public void CloseLogger()
-        {
+        public void CloseLogger() {
             if (_currentLogFileWriter != null)
             {
                 try
@@ -98,9 +100,13 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging
             }
         }
 
-        private void FormatLog(string message, LogLevel level = LogLevel.Info)
-        {
-            if (level == LogLevel.Debug && !ModConfiguration.Instance.EnableDebugLogging)
+        private void FormatLog(
+            string message,
+            LogLevel level = LogLevel.Info
+        ) {
+            ModConfiguration configuration;
+            if (level == LogLevel.Debug &&
+                (!ModConfiguration.TryGetLoaded(out configuration) || !configuration.EnableDebugLogging))
             {
                 return;
             }

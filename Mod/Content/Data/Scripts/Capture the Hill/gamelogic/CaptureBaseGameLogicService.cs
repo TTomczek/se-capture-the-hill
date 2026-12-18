@@ -21,6 +21,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
         private readonly IGameStateAccessorProvider _gameStateProvider;
         private readonly IApiGatewayProvider _apiGatewayProvider;
         private readonly ModConfiguration _modConfiguration;
+        private readonly ICthLogger _logger;
         private readonly int _requiredCaptureTime;
         private int _run10ThFrameCounter;
 
@@ -29,15 +30,18 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             CthCubeGrid captureBaseGrid,
             IGameStateAccessorProvider gameStateProvider,
             IApiGatewayProvider apiGatewayProvider,
-            ModConfiguration modConfiguration
+            ModConfiguration modConfiguration,
+            ICthLogger logger = null
         ) {
             _captureBaseData = captureBaseData;
             _captureBaseGrid = captureBaseGrid;
             _gameStateProvider = gameStateProvider;
             _apiGatewayProvider = apiGatewayProvider;
             _modConfiguration = modConfiguration;
+            _logger = logger ?? CthLogger.CthLoggerInstance;
 
-            _requiredCaptureTime = ConfigByTypeHelper.GetCaptureTimeByBaseType(_captureBaseData.CaptureBaseType);
+            _requiredCaptureTime =
+                ConfigByTypeHelper.GetCaptureTimeByBaseType(_captureBaseData.CaptureBaseType, _modConfiguration);
         }
 
         public void RunEvery10ThFrame() {
@@ -88,14 +92,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                 foreach (var playerId in playerIdsInSphere)
                 {
                     var playerFaction = _apiGatewayProvider.TryGetPlayerFaction(playerId);
-                    if (playerFaction != null && factionIds.Add(playerFaction.FactionId))
+                    if (playerFaction == null)
+                    {
+                        _logger?.Info($"Player {playerId} has no faction, sending individual GPS");
+                        CreateGps(basePosition, baseBasicDisplayName, playerId);
+                    }
+                    else if (factionIds.Add(playerFaction.FactionId))
                     {
                         factionsOfPlayers.Add(playerFaction);
-                    }
-                    else
-                    {
-                        CthLogger.Info($"Player {playerId} has no faction, sending individual GPS");
-                        CreateGps(basePosition, baseBasicDisplayName, playerId);
                     }
                 }
 
@@ -103,7 +107,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             }
             else
             {
-                CthLogger.Info(
+                _logger?.Info(
                     $"Player faction broadcast disabled, sending individual GPS to {playerIdsInSphere.Count} players");
                 CreateGps(basePosition, baseBasicDisplayName, playerIdsInSphere);
             }
@@ -115,7 +119,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                 return;
             }
 
-            CthLogger.Debug($"Adding {playerIdsInSphere.Count} players to base discovery for {baseName}");
+            _logger?.Debug($"Adding {playerIdsInSphere.Count} players to base discovery for {baseName}");
         }
 
         private void BroadcastBaseDiscoveryToFaction(
@@ -150,7 +154,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             string name,
             long playerId
         ) {
-            CthLogger.Debug(
+            _logger?.Debug(
                 $"Creating GPS for player {playerId} at {position} with name {name}, because they discovered {_captureBaseGrid.DisplayName}");
             _apiGatewayProvider.AddGps(playerId, name, position);
         }
@@ -170,7 +174,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             var dominatingFaction = GetDominatingFaction(vehiclesInSphere);
             if (dominatingFaction != 0 && dominatingFaction != _captureBaseData.CurrentOwningFaction)
             {
-                CthLogger.Debug($"{_captureBaseGrid.DisplayName} is being captured by faction {dominatingFaction}");
+                _logger?.Debug($"{_captureBaseGrid.DisplayName} is being captured by faction {dominatingFaction}");
                 _captureBaseData.CurrentDominatingFaction = dominatingFaction;
             }
             else
@@ -208,14 +212,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             foreach (var vehicle in vehiclesInSphere)
             {
                 var ownerId = vehicle.OwnerIds.FirstOrDefault();
-                CthLogger.Debug($"Vehicle {vehicle.DisplayName} is owned by: {ownerId}");
+                _logger?.Debug($"Vehicle {vehicle.DisplayName} is owned by: {ownerId}");
                 if (ownerId == 0)
                 {
                     continue;
                 }
 
                 var playerFaction = _apiGatewayProvider.TryGetPlayerFaction(ownerId);
-                CthLogger.Debug($"Owner {ownerId} faction: {(playerFaction != null ? playerFaction.Name : "None")}");
+                _logger?.Debug($"Owner {ownerId} faction: {(playerFaction != null ? playerFaction.Name : "None")}");
                 if (playerFaction == null)
                 {
                     NotifyPlayerToJoinFaction(ownerId);
@@ -237,17 +241,17 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                 return 0;
             }
 
-            CthLogger.Debug($"Faction counts in {_captureBaseGrid.DisplayName}: " +
-                            string.Join(", ", factionCount.Select(kv => $"{kv.Key}: {kv.Value}")));
+            _logger?.Debug($"Faction counts in {_captureBaseGrid.DisplayName}: " +
+                           string.Join(", ", factionCount.Select(kv => $"{kv.Key}: {kv.Value}")));
 
             if (factionCount.Count == 0)
             {
-                CthLogger.Debug($"No factions present in {_captureBaseGrid.DisplayName}");
+                _logger?.Debug($"No factions present in {_captureBaseGrid.DisplayName}");
                 return 0;
             }
 
             var dominatingFaction = factionCount.Aggregate((l, r) => l.Value > r.Value ? l : r).Key;
-            CthLogger.Debug(
+            _logger?.Debug(
                 $"Dominating faction at {_captureBaseGrid.Name} is {dominatingFaction} with {factionCount[dominatingFaction]} vehicles");
             return dominatingFaction;
         }
@@ -270,9 +274,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                 var inventory = reactor.Inventory;
                 if (inventory == null)
                 {
-                    CthLogger.Debug(
+                    _logger?.Debug(
                         $"Reactor {reactor.DisplayName} at base {_captureBaseData.BaseName} doesn't have any inventory");
-                    return;
+                    continue;
                 }
 
                 var items = inventory.Items;
@@ -288,7 +292,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
 
                 if (totalAmountOfAvailableUranium < 10)
                 {
-                    CthLogger.Debug(
+                    _logger?.Debug(
                         $"Reactor at base {_captureBaseData.BaseName} has low uranium ({totalAmountOfAvailableUranium}), adding more.");
 
                     inventory.AddItems(10, uraniumDefinition);

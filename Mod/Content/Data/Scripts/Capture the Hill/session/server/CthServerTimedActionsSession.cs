@@ -1,4 +1,5 @@
 ﻿using System;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
@@ -13,18 +14,25 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
 
         private readonly IGameStateAccessorProvider _gameStateAccessor = StaticApiProvider.GameStateAccessorProvider;
         private readonly IApiGatewayProvider _apiGatewayProvider = StaticApiProvider.ApiGatewayProvider;
-        private readonly ICaptureBaseCaptureManager _captureBaseCaptureManager;
+        private ICaptureBaseCaptureManager _captureBaseCaptureManager;
 
-        public CthServerTimedActionsSession()
-        {
-            _captureBaseCaptureManager = new CaptureBaseCaptureManager(_apiGatewayProvider, _gameStateAccessor);
-        }
-
-        public override void UpdateAfterSimulation()
-        {
-            if (!CthServerSession.Instance.IsServer)
+        public override void UpdateAfterSimulation() {
+            var serverSession = CthServerSession.Instance;
+            if (serverSession == null || !serverSession.IsServer)
             {
                 return;
+            }
+
+            if (_captureBaseCaptureManager == null)
+            {
+                ModConfiguration configuration;
+                if (!ModConfiguration.TryGetLoaded(out configuration))
+                {
+                    return;
+                }
+
+                _captureBaseCaptureManager = new CaptureBaseCaptureManager(
+                    _apiGatewayProvider, _gameStateAccessor, configuration);
             }
 
             if (_ticks == 0)
@@ -54,8 +62,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
             }
         }
 
-        private void RunEverySecond(uint ticks)
-        {
+        private void RunEverySecond(
+            uint ticks
+        ) {
             if (ticks % 60 != 0)
             {
                 return;
@@ -75,8 +84,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
             }
         }
 
-        private void RunEveryMinute(uint ticks)
-        {
+        private void RunEveryMinute(
+            uint ticks
+        ) {
             if (ticks % 3600 != 0)
             {
                 return;
@@ -95,8 +105,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
             }
         }
 
-        private void RunEvery30Minutes(uint ticks)
-        {
+        private void RunEvery30Minutes(
+            uint ticks
+        ) {
             if (ticks % 108000 != 0)
             {
                 return;

@@ -8,11 +8,13 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messages
 {
     public static class LeaderboardMessage
     {
-        public static string GetLeaderboardMessage(IApiGatewayProvider apiGatewayProvider,
-            Dictionary<long, int> leaderboard)
-        {
+        public static string GetLeaderboardMessage(
+            IApiGatewayProvider apiGatewayProvider,
+            ModConfiguration configuration,
+            Dictionary<long, int> leaderboard
+        ) {
             var leaderboardString = "\n### Leaderboard ###\n";
-            leaderboardString += $"Points to win: {ModConfiguration.Instance.PointsForFactionToWin}\n";
+            leaderboardString += $"Points to win: {configuration.PointsForFactionToWin}\n";
             leaderboardString += "-------------------\n";
 
             if (leaderboard.Count == 0)

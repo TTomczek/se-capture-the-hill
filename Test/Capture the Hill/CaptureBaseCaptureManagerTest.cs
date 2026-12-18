@@ -17,11 +17,12 @@ namespace CaptureTheHillTest.Capture_the_Hill
     [TestClass]
     public sealed class CaptureBaseCaptureManagerTest
     {
+        private ModConfiguration _defaultConfiguration = new ModConfiguration(groundBaseCaptureTimeInSeconds: 3,
+            atmosphereBaseCaptureTimeInSeconds: 5, spaceBaseCaptureTimeInSeconds: 10, pointsPerOwnedPlanet: 5,
+            pointsForFactionToWin: 5);
+
         [TestInitialize]
         public void ClassInitialize() {
-            ModConfiguration.Instance = new ModConfiguration(groundBaseCaptureTimeInSeconds: 3,
-                atmosphereBaseCaptureTimeInSeconds: 5, spaceBaseCaptureTimeInSeconds: 10, pointsPerOwnedPlanet: 5,
-                pointsForFactionToWin: 5);
             var loggerMock = new TestCthLogger();
             CthLogger.CthLoggerInstance = loggerMock;
         }
@@ -70,7 +71,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object,
+                    _defaultConfiguration)
                 .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
@@ -134,7 +136,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object,
+                    _defaultConfiguration)
                 .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
@@ -198,7 +201,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object,
+                    _defaultConfiguration)
                 .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
@@ -245,7 +249,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object,
+                    _defaultConfiguration)
                 .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
@@ -298,7 +303,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object,
+                    _defaultConfiguration)
                 .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
@@ -353,7 +359,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object,
+                    _defaultConfiguration)
                 .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
@@ -402,7 +409,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object,
+                    _defaultConfiguration)
                 .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
@@ -472,7 +480,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object,
+                    _defaultConfiguration)
                 .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
@@ -491,7 +500,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 1), Times.Once);
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object,
+                    _defaultConfiguration)
                 .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
@@ -544,7 +554,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object,
+                    _defaultConfiguration)
                 .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
@@ -581,7 +592,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object,
+                    _defaultConfiguration)
                 .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
@@ -653,7 +665,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object,
+                    _defaultConfiguration)
                 .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
@@ -699,14 +712,15 @@ namespace CaptureTheHillTest.Capture_the_Hill
             state.Setup(s => s.GetAllBasesPerPlanet()).Returns(basesPerPlanet);
             state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
 
-            var manager = new CaptureBaseCaptureManager(new Mock<IApiGatewayProvider>().Object, state.Object);
+            var manager = new CaptureBaseCaptureManager(new Mock<IApiGatewayProvider>().Object, state.Object,
+                _defaultConfiguration);
 
             // Act
             manager.UpdatePoints();
 
             // Assert
-            state.Verify(s => s.AddPointsToFaction(1, 5), Times.Once);
-            state.Verify(s => s.AddPointsToFaction(2, 5), Times.Once);
+            state.Verify(s => s.AddPointsToFaction(1, 5, _defaultConfiguration), Times.Once);
+            state.Verify(s => s.AddPointsToFaction(2, 5, _defaultConfiguration), Times.Once);
         }
 
         /**
@@ -715,6 +729,9 @@ namespace CaptureTheHillTest.Capture_the_Hill
         [TestMethod]
         public void UpdatePoints_IgnoresNullBasesWhenCalculatingPlanetDominance() {
             // Arrange
+            ModConfiguration configuration = new ModConfiguration(groundBaseCaptureTimeInSeconds: 3,
+                atmosphereBaseCaptureTimeInSeconds: 5, spaceBaseCaptureTimeInSeconds: 10, pointsPerOwnedPlanet: 5,
+                pointsForFactionToWin: 5);
             var basesPerPlanet = new Dictionary<string, List<CaptureBaseData>>
             {
                 {
@@ -734,15 +751,16 @@ namespace CaptureTheHillTest.Capture_the_Hill
             state.Setup(s => s.GetAllBasesPerPlanet()).Returns(basesPerPlanet);
             state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
 
-            var manager = new CaptureBaseCaptureManager(new Mock<IApiGatewayProvider>().Object, state.Object);
+            var manager =
+                new CaptureBaseCaptureManager(new Mock<IApiGatewayProvider>().Object, state.Object, configuration);
 
             // Act
             manager.UpdatePoints();
 
             // Assert
-            state.Verify(s => s.AddPointsToFaction(1, ModConfiguration.Instance.PointsForPlanetDominance),
+            state.Verify(s => s.AddPointsToFaction(1, configuration.PointsForPlanetDominance, configuration),
                 Times.Once);
-            state.Verify(s => s.AddPointsToFaction(2, It.IsAny<int>()), Times.Never);
+            state.Verify(s => s.AddPointsToFaction(2, It.IsAny<int>(), It.IsAny<ModConfiguration>()), Times.Never);
         }
 
         /**
@@ -766,13 +784,15 @@ namespace CaptureTheHillTest.Capture_the_Hill
             var state = new Mock<IGameStateAccessorProvider>();
             state.Setup(s => s.GetAllBasesPerPlanet()).Returns(basesPerPlanet);
             state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
-            var manager = new CaptureBaseCaptureManager(new Mock<IApiGatewayProvider>().Object, state.Object);
+            var manager = new CaptureBaseCaptureManager(new Mock<IApiGatewayProvider>().Object, state.Object,
+                _defaultConfiguration);
 
             // Act
             manager.UpdatePoints();
 
             // Assert
-            state.Verify(s => s.AddPointsToFaction(It.IsAny<long>(), It.IsAny<int>()), Times.Never);
+            state.Verify(s => s.AddPointsToFaction(It.IsAny<long>(), It.IsAny<int>(),
+                It.IsAny<ModConfiguration>()), Times.Never);
         }
 
         /**
@@ -805,13 +825,13 @@ namespace CaptureTheHillTest.Capture_the_Hill
             apiGatewayMock.Setup(api => api.SendMessageTo(
                 It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
 
-            var manager = new CaptureBaseCaptureManager(apiGatewayMock.Object, state.Object);
+            var manager = new CaptureBaseCaptureManager(apiGatewayMock.Object, state.Object, _defaultConfiguration);
 
             // Act
             manager.UpdatePoints();
 
             // Assert
-            state.Verify(s => s.AddPointsToFaction(7, 5), Times.Once);
+            state.Verify(s => s.AddPointsToFaction(7, 5, _defaultConfiguration), Times.Once);
             state.Verify(s => s.SetWinnerFactionId(7), Times.Once);
             apiGatewayMock.Verify(api => api.SendMessageTo(
                 NetworkChannels.ServerToClient,
@@ -853,7 +873,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
             apiGatewayMock.Setup(api => api.SendMessageTo(
                 It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
 
-            var manager = new CaptureBaseCaptureManager(apiGatewayMock.Object, state.Object);
+            var manager = new CaptureBaseCaptureManager(apiGatewayMock.Object, state.Object, _defaultConfiguration);
 
             // Act
             manager.PrintLeaderboard();
@@ -884,7 +904,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
             apiGatewayMock.Setup(api => api.SendMessageTo(
                 It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
 
-            var manager = new CaptureBaseCaptureManager(apiGatewayMock.Object, state.Object);
+            var manager = new CaptureBaseCaptureManager(apiGatewayMock.Object, state.Object, _defaultConfiguration);
 
             // Act
             manager.PrintLeaderboard();
@@ -934,7 +954,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
             };
 
             // Act
-            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object)
+            new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object,
+                    _defaultConfiguration)
                 .UpdateBaseCaptureProgress(basesPerPlanet);
 
             // Assert
@@ -971,7 +992,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 { "PlanetA", new List<CaptureBaseData> { baseData } }
             };
             var manager =
-                new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object);
+                new CaptureBaseCaptureManager(apiGatewayMock.Object, new Mock<IGameStateAccessorProvider>().Object,
+                    _defaultConfiguration);
 
             // Act
             manager.UpdateBaseCaptureProgress(basesPerPlanet);

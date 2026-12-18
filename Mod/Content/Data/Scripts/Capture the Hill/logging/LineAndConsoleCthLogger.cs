@@ -5,39 +5,43 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging
 {
     public class LineAndConsoleCthLogger : ICthLogger
     {
-        public void Info(string message)
-        {
+        public void Info(
+            string message
+        ) {
             Log(message);
         }
 
-        public void Warning(string message)
-        {
+        public void Warning(
+            string message
+        ) {
             Log(message);
         }
 
-        public void Error(string message)
-        {
+        public void Error(
+            string message
+        ) {
             Log(message);
         }
 
-        public void Debug(string message)
-        {
-            if (ModConfiguration.Instance.EnableDebugLogging)
+        public void Debug(
+            string message
+        ) {
+            ModConfiguration configuration;
+            if (ModConfiguration.TryGetLoaded(out configuration) && configuration.EnableDebugLogging)
             {
                 Log(message);
             }
         }
 
-        public void StartLogging()
-        {
+        public void StartLogging() {
         }
 
-        public void CloseLogger()
-        {
+        public void CloseLogger() {
         }
 
-        private void Log(string message)
-        {
+        private void Log(
+            string message
+        ) {
             MyLog.Default.WriteLineAndConsole("CTH - " + message);
         }
     }

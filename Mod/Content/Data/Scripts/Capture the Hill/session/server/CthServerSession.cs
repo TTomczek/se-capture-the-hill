@@ -28,8 +28,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
         public bool IsServer { get; private set; }
         public static CthServerSession Instance { get; private set; }
 
-        public override void LoadData()
-        {
+        public override void LoadData() {
             IsServer = MyAPIGateway.Multiplayer.IsServer || !MyAPIGateway.Multiplayer.MultiplayerActive ||
                        MyAPIGateway.Utilities.IsDedicated;
             Instance = this;
@@ -41,28 +40,33 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
                 return;
             }
 
-            InstantiateMessageHandler(_apiGatewayProvider, _gameStateAccessor);
-
-
             CthLogger.Info("Loading server session...");
 
             ModConfiguration.LoadConfiguration();
+            ModConfiguration configuration;
+            if (!ModConfiguration.TryGetLoaded(out configuration))
+            {
+                throw new InvalidOperationException("Mod configuration was not available after loading.");
+            }
+
+            InstantiateMessageHandler(_apiGatewayProvider, _gameStateAccessor, configuration);
             _gameStateAccessor.LoadState();
             _apiGatewayProvider.RegisterSecureMessageHandler(NetworkChannels.ClientToServer,
                 _serverMessageHandler.HandleMessage);
         }
 
-        private void InstantiateMessageHandler(IApiGatewayProvider apiGatewayProvider,
-            IGameStateAccessorProvider gameStateAccessor)
-        {
-            this._serverMessageHandler = new ServerMessageHandler(apiGatewayProvider, new List<IMessageHandler>
+        private void InstantiateMessageHandler(
+            IApiGatewayProvider apiGatewayProvider,
+            IGameStateAccessorProvider gameStateAccessor,
+            ModConfiguration configuration
+        ) {
+            _serverMessageHandler = new ServerMessageHandler(apiGatewayProvider, new List<IMessageHandler>
             {
-                new GetLeaderboardRequestHandler(apiGatewayProvider, gameStateAccessor)
+                new GetLeaderboardRequestHandler(apiGatewayProvider, gameStateAccessor, configuration)
             });
         }
 
-        public override void BeforeStart()
-        {
+        public override void BeforeStart() {
             if (!IsServer)
             {
                 return;
@@ -86,10 +90,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
             }
         }
 
-        protected override void UnloadData()
-        {
+        protected override void UnloadData() {
             if (!IsServer)
             {
+                if (Instance == this)
+                {
+                    Instance = null;
+                }
+
                 return;
             }
 
@@ -109,7 +117,12 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
             }
             finally
             {
-                Instance = null;
+                if (Instance == this)
+                {
+                    Instance = null;
+                }
+
+                ModConfiguration.ResetConfiguration();
             }
         }
     }

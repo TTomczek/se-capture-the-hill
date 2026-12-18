@@ -13,8 +13,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
 
         private GameStateStore _instance;
 
-        public void AddBaseToPlanet(CaptureBaseData baseData)
-        {
+        public void AddBaseToPlanet(
+            CaptureBaseData baseData
+        ) {
             if (_instance == null)
             {
                 CthLogger.Error(
@@ -30,13 +31,16 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             _instance.BasesPerPlanet[baseData.PlanetName].Add(baseData);
         }
 
-        public void RemoveBasesOfPlanet(string planetName)
-        {
+        public void RemoveBasesOfPlanet(
+            string planetName
+        ) {
             _instance?.BasesPerPlanet.Remove(planetName);
         }
 
-        public void GetBaseDataByBaseName(string baseName, ref CaptureBaseData outBaseData)
-        {
+        public void GetBaseDataByBaseName(
+            string baseName,
+            ref CaptureBaseData outBaseData
+        ) {
             if (_instance == null)
             {
                 return;
@@ -52,8 +56,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             }
         }
 
-        public Dictionary<string, List<CaptureBaseData>> GetAllBasesPerPlanet()
-        {
+        public Dictionary<string, List<CaptureBaseData>> GetAllBasesPerPlanet() {
             if (_instance == null)
             {
                 CthLogger.Error("GameStateAccessor: _instance is null in GetAllBasesPerPlanet");
@@ -65,8 +68,11 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             }
         }
 
-        public void AddPointsToFaction(long factionId, int points)
-        {
+        public void AddPointsToFaction(
+            long factionId,
+            int points,
+            ModConfiguration configuration
+        ) {
             if (_instance == null)
             {
                 CthLogger.Error(
@@ -79,21 +85,22 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
                 _instance.PointsPerFaction[factionId] = 0;
             }
 
-            if (_instance.PointsPerFaction[factionId] == ModConfiguration.Instance.PointsForFactionToWin)
+            if (_instance.PointsPerFaction[factionId] == configuration.PointsForFactionToWin)
             {
                 return;
             }
 
             _instance.PointsPerFaction[factionId] += points;
 
-            if (_instance.PointsPerFaction[factionId] >= ModConfiguration.Instance.PointsForFactionToWin)
+            if (_instance.PointsPerFaction[factionId] >= configuration.PointsForFactionToWin)
             {
-                _instance.PointsPerFaction[factionId] = ModConfiguration.Instance.PointsForFactionToWin;
+                _instance.PointsPerFaction[factionId] = configuration.PointsForFactionToWin;
             }
         }
 
-        public int GetPointsForFaction(long factionId)
-        {
+        public int GetPointsForFaction(
+            long factionId
+        ) {
             if (_instance.PointsPerFaction.ContainsKey(factionId))
             {
                 return _instance.PointsPerFaction[factionId];
@@ -102,13 +109,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             return 0;
         }
 
-        public Dictionary<long, int> GetPointsPerFaction()
-        {
+        public Dictionary<long, int> GetPointsPerFaction() {
             return _instance.PointsPerFaction;
         }
 
-        public void AddPlayerToBaseDiscovery(string baseName, long playerId)
-        {
+        public void AddPlayerToBaseDiscovery(
+            string baseName,
+            long playerId
+        ) {
             CthLogger.Debug($"Adding player {playerId} to base discovery for {baseName}");
             if (!_instance.BasePlayerDiscovered.ContainsKey(baseName))
             {
@@ -121,16 +129,19 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             }
         }
 
-        public void AddPlayersToBaseDiscovery(string baseName, List<long> playerIds)
-        {
+        public void AddPlayersToBaseDiscovery(
+            string baseName,
+            List<long> playerIds
+        ) {
             foreach (var playerId in playerIds)
             {
                 AddPlayerToBaseDiscovery(baseName, playerId);
             }
         }
 
-        public List<long> GetPlayersWhoDiscoveredBase(string baseName)
-        {
+        public List<long> GetPlayersWhoDiscoveredBase(
+            string baseName
+        ) {
             if (_instance.BasePlayerDiscovered.ContainsKey(baseName))
             {
                 return _instance.BasePlayerDiscovered[baseName];
@@ -139,8 +150,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             return new List<long>();
         }
 
-        public long GetWinnerFactionId()
-        {
+        public long GetWinnerFactionId() {
             if (_instance == null)
             {
                 CthLogger.Error("GameStateAccessor: _instance is null in GetWinnerFactionId");
@@ -150,8 +160,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             return _instance.WinnerFactionId;
         }
 
-        public void SetWinnerFactionId(long factionId)
-        {
+        public void SetWinnerFactionId(
+            long factionId
+        ) {
             if (_instance == null)
             {
                 CthLogger.Error("GameStateAccessor: _instance is null in SetWinnerFactionId");
@@ -161,8 +172,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             _instance.WinnerFactionId = factionId;
         }
 
-        public void SaveState()
-        {
+        public void SaveState() {
             CthLogger.Info("Saving game state...");
             if (_instance == null)
             {
@@ -182,8 +192,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             CthLogger.Info($"Game state saved to {SaveFileName}");
         }
 
-        public void LoadState()
-        {
+        public void LoadState() {
             CthLogger.Info("Loading game state...");
             try
             {
@@ -222,8 +231,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             LogCurrentStateToDebug();
         }
 
-        private void LogCurrentStateToDebug()
-        {
+        private void LogCurrentStateToDebug() {
             CthLogger.Debug("Current game state");
             if (_instance == null)
             {

@@ -7,7 +7,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
     public class ModConfiguration
     {
         private static readonly string ConfigFileName = "CaptureTheHillConfig.xml";
-        public static ModConfiguration Instance;
+        private static readonly object ConfigurationLock = new object();
+        private static ModConfiguration _instance;
+        private static bool _isLoaded;
 
         public int GroundBaseCaptureTimeInSeconds = 600;
         public int AtmosphereBaseCaptureTimeInSeconds = 600;
@@ -42,8 +44,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
 
         public bool EnableDebugLogging = false;
 
-        public ModConfiguration()
-        {
+        public ModConfiguration() {
         }
 
         public ModConfiguration(
@@ -66,8 +67,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
             int dominanceStrengthSmallGrid = 1,
             int dominanceStrengthLargeGrid = 2,
             bool enableDebugLogging = false
-        )
-        {
+        ) {
             GroundBaseCaptureTimeInSeconds = groundBaseCaptureTimeInSeconds;
             AtmosphereBaseCaptureTimeInSeconds = atmosphereBaseCaptureTimeInSeconds;
             SpaceBaseCaptureTimeInSeconds = spaceBaseCaptureTimeInSeconds;
@@ -89,64 +89,92 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
             EnableDebugLogging = enableDebugLogging;
         }
 
-        public static void LoadConfiguration(bool forceReload = false)
-        {
+        public static void LoadConfiguration(
+            bool forceReload = false
+        ) {
             CthLogger.Info("Loading configuration...");
-            try
+            lock (ConfigurationLock)
             {
-                if (Instance != null && !forceReload)
+                if (_isLoaded && !forceReload)
                 {
                     CthLogger.Info("Mod configuration already loaded, skipping reload.");
                     return;
                 }
 
-                if (!MyAPIGateway.Utilities.FileExistsInWorldStorage(ConfigFileName, typeof(ModConfiguration)))
+                ModConfiguration configuration;
+                try
                 {
-                    CthLogger.Warning("Mod configuration file not found, creating default configuration.");
-                    Instance = new ModConfiguration();
-                }
-                else
-                {
-                    using (var textReader =
-                           MyAPIGateway.Utilities.ReadFileInWorldStorage(ConfigFileName, typeof(ModConfiguration)))
+                    if (!MyAPIGateway.Utilities.FileExistsInWorldStorage(ConfigFileName, typeof(ModConfiguration)))
                     {
-                        var xml = textReader.ReadToEnd();
-                        if (string.IsNullOrEmpty(xml))
+                        CthLogger.Warning("Mod configuration file not found, creating default configuration.");
+                        configuration = new ModConfiguration();
+                    }
+                    else
+                    {
+                        using (var textReader =
+                               MyAPIGateway.Utilities.ReadFileInWorldStorage(ConfigFileName, typeof(ModConfiguration)))
                         {
-                            CthLogger.Warning("Mod configuration file is empty, creating default configuration.");
-                            Instance = new ModConfiguration();
-                            return;
+                            var xml = textReader.ReadToEnd();
+                            if (string.IsNullOrEmpty(xml))
+                            {
+                                CthLogger.Warning("Mod configuration file is empty, creating default configuration.");
+                                configuration = new ModConfiguration();
+                            }
+                            else
+                            {
+                                configuration = MyAPIGateway.Utilities.SerializeFromXML<ModConfiguration>(xml)
+                                                ?? new ModConfiguration();
+                                CthLogger.Info("Mod configuration loaded successfully.");
+                            }
                         }
-
-                        Instance = MyAPIGateway.Utilities.SerializeFromXML<ModConfiguration>(xml);
-                        CthLogger.Info("Mod configuration loaded successfully.");
                     }
                 }
-            }
-            catch (Exception e)
-            {
-                CthLogger.Error("Error loading mod configuration: " + e.Message);
-                CthLogger.Error(e.StackTrace);
-                CthLogger.Error("Creating default configuration.");
-                Instance = new ModConfiguration();
+                catch (Exception e)
+                {
+                    CthLogger.Error("Error loading mod configuration: " + e.Message);
+                    CthLogger.Error(e.StackTrace);
+                    CthLogger.Error("Creating default configuration.");
+                    configuration = new ModConfiguration();
+                }
+
+                _instance = configuration;
+                _isLoaded = true;
             }
         }
 
-        public static void SaveConfiguration()
-        {
+        public static bool TryGetLoaded(
+            out ModConfiguration configuration
+        ) {
+            lock (ConfigurationLock)
+            {
+                configuration = _instance;
+                return _isLoaded && configuration != null;
+            }
+        }
+
+        public static void ResetConfiguration() {
+            lock (ConfigurationLock)
+            {
+                _instance = null;
+                _isLoaded = false;
+            }
+        }
+
+        public static void SaveConfiguration() {
             CthLogger.Info("Saving configuration...");
             try
             {
-                if (Instance == null)
+                ModConfiguration configuration;
+                if (!TryGetLoaded(out configuration))
                 {
                     CthLogger.Warning("No instance of ModConfiguration to save, creating new instance.");
-                    Instance = new ModConfiguration();
+                    configuration = new ModConfiguration();
                 }
 
                 using (var writer =
                        MyAPIGateway.Utilities.WriteFileInWorldStorage(ConfigFileName, typeof(ModConfiguration)))
                 {
-                    writer.Write(MyAPIGateway.Utilities.SerializeToXML(Instance));
+                    writer.Write(MyAPIGateway.Utilities.SerializeToXML(configuration));
                     CthLogger.Info("Mod configuration saved successfully.");
                 }
             }

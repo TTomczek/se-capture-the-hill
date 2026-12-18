@@ -5,54 +5,60 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
 {
     public static class ConfigByTypeHelper
     {
-        public static int GetDiscoveryRadiusByBaseType(CaptureBaseType baseType)
-        {
+        public static int GetDiscoveryRadiusByBaseType(
+            CaptureBaseType baseType,
+            ModConfiguration modConfiguration
+        ) {
             switch (baseType)
             {
                 case CaptureBaseType.Ground:
-                    return ModConfiguration.Instance.GroundBaseDiscoveryRadius;
+                    return modConfiguration.GroundBaseDiscoveryRadius;
                 case CaptureBaseType.Atmosphere:
-                    return ModConfiguration.Instance.AtmosphereBaseDiscoveryRadius;
+                    return modConfiguration.AtmosphereBaseDiscoveryRadius;
                 case CaptureBaseType.Space:
-                    return ModConfiguration.Instance.SpaceBaseDiscoveryRadius;
+                    return modConfiguration.SpaceBaseDiscoveryRadius;
                 default:
                     CthLogger.Error(
                         $"Unknown capture base type: {baseType} for discovery radius, Using space base discovery radius as fallback");
-                    return ModConfiguration.Instance.SpaceBaseDiscoveryRadius;
+                    return modConfiguration.SpaceBaseDiscoveryRadius;
             }
         }
 
-        public static int GetCaptureRadiusByBaseType(CaptureBaseType baseType)
-        {
+        public static int GetCaptureRadiusByBaseType(
+            CaptureBaseType baseType,
+            ModConfiguration modConfiguration
+        ) {
             switch (baseType)
             {
                 case CaptureBaseType.Ground:
-                    return ModConfiguration.Instance.GroundBaseCaptureRadius;
+                    return modConfiguration.GroundBaseCaptureRadius;
                 case CaptureBaseType.Atmosphere:
-                    return ModConfiguration.Instance.AtmosphereBaseCaptureRadius;
+                    return modConfiguration.AtmosphereBaseCaptureRadius;
                 case CaptureBaseType.Space:
-                    return ModConfiguration.Instance.SpaceBaseCaptureRadius;
+                    return modConfiguration.SpaceBaseCaptureRadius;
                 default:
                     CthLogger.Error(
                         $"Unknown capture base type: {baseType} for capture radius, Using space base capture radius as fallback");
-                    return ModConfiguration.Instance.SpaceBaseCaptureRadius;
+                    return modConfiguration.SpaceBaseCaptureRadius;
             }
         }
 
-        public static int GetCaptureTimeByBaseType(CaptureBaseType baseType)
-        {
+        public static int GetCaptureTimeByBaseType(
+            CaptureBaseType baseType,
+            ModConfiguration modConfiguration
+        ) {
             switch (baseType)
             {
                 case CaptureBaseType.Ground:
-                    return ModConfiguration.Instance.GroundBaseCaptureTimeInSeconds;
+                    return modConfiguration.GroundBaseCaptureTimeInSeconds;
                 case CaptureBaseType.Atmosphere:
-                    return ModConfiguration.Instance.AtmosphereBaseCaptureTimeInSeconds;
+                    return modConfiguration.AtmosphereBaseCaptureTimeInSeconds;
                 case CaptureBaseType.Space:
-                    return ModConfiguration.Instance.SpaceBaseCaptureTimeInSeconds;
+                    return modConfiguration.SpaceBaseCaptureTimeInSeconds;
                 default:
                     CthLogger.Error(
                         $"Unknown capture base type: {baseType} for capture time, Using space base time as fallback");
-                    return ModConfiguration.Instance.SpaceBaseCaptureTimeInSeconds;
+                    return modConfiguration.SpaceBaseCaptureTimeInSeconds;
             }
         }
     }
