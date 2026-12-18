@@ -170,6 +170,45 @@ namespace CaptureTheHillTest.Capture_the_Hill
                     It.IsAny<Vector3D[]>(), It.IsAny<Action>()), Times.Once);
         }
 
+        /// <summary>
+        /// Missing required base types are spawned even when duplicate types already meet the expected total count.
+        /// </summary>
+        [TestMethod]
+        public void CheckAndCreateBasesIfNeeded_WhenExpectedCountHasDuplicateTypes_SpawnsMissingType() {
+            // Arrange
+            var planetCenter = new Vector3D(100, 100, 100);
+            var planet = new CthPlanetInfo("Bob", 60000, planetCenter);
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            apiGateway.Setup(api => api.GetEntities(It.IsAny<List<CthEntity>>(), It.IsAny<Func<IMyEntity, bool>>()))
+                .Callback<List<CthEntity>, Func<IMyEntity, bool>>((entities, collect) =>
+                {
+                    entities.Add(new CthEntity("Bob-capture-base-ground", new Vector3D(60100, 100, 100)));
+                    entities.Add(new CthEntity("Bob-capture-base-ground", new Vector3D(100, 60100, 100)));
+                    entities.Add(new CthEntity("Bob-capture-base-atmosphere", new Vector3D(100, 100, 60100)));
+                });
+            apiGateway.Setup(api => api.CalculateNaturalGravityAtPosition(It.IsAny<Vector3D>()))
+                .Returns((Vector3D position) =>
+                    (float)(9.81 * PlanetSurfaceRadius / (position - planetCenter).Length()));
+
+            var prefabGrid = new CthCubeGrid(new List<CthGridCube> { new CthGridCube(1) },
+                "SpacePrefab", "SpacePrefab", new Vector3D());
+            var definitionManager = new Mock<IDefinitionManagerProvider>();
+            definitionManager.Setup(manager => manager.GetPrefabDefinition("cth-capture-base-space"))
+                .Returns(new CthPrefabDefinition(new List<CthCubeGrid> { prefabGrid }));
+
+            // Act
+            CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(new List<CthPlanetInfo> { planet },
+                definitionManager.Object, apiGateway.Object, new Mock<IGameStateAccessorProvider>().Object);
+
+            // Assert
+            apiGateway.Verify(api => api.SpawnPrefab(It.IsAny<List<CthCubeGrid>>(), "cth-capture-base-space",
+                It.IsAny<Vector3D>(), It.IsAny<Vector3D[]>(), It.IsAny<Action>()), Times.Once);
+            apiGateway.Verify(api => api.SpawnPrefab(It.IsAny<List<CthCubeGrid>>(), "cth-capture-base-ground",
+                It.IsAny<Vector3D>(), It.IsAny<Vector3D[]>(), It.IsAny<Action>()), Times.Never);
+            apiGateway.Verify(api => api.SpawnPrefab(It.IsAny<List<CthCubeGrid>>(), "cth-capture-base-atmo",
+                It.IsAny<Vector3D>(), It.IsAny<Vector3D[]>(), It.IsAny<Action>()), Times.Never);
+        }
+
         /**
          * Test that CheckAndCreateBasesIfNeeded creates the desired amount of bases for three planets of sizes 10km, 20km, and 30km, with no existing bases.
          */

@@ -45,6 +45,12 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                 // Nobody is capturing this base
                 if (cp.CurrentDominatingFaction == 0)
                 {
+                    if (cp.CurrentOwningFaction == 0)
+                    {
+                        cp.CaptureProgress = 0;
+                        cp.LastNotifiedFaction = 0;
+                    }
+
                     cp.PreviousDominatingFaction = 0;
                     continue;
                 }
@@ -59,6 +65,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                 if (cp.CurrentOwningFaction != 0 && cp.CurrentOwningFaction != cp.CurrentDominatingFaction &&
                     cp.FightMode == CaptureBaseFightMode.Defending && cp.CaptureProgress > 0)
                 {
+                    if (cp.CurrentDominatingFaction != cp.PreviousDominatingFaction)
+                    {
+                        SendToAllPlayerInFaction.SendToAllPlayersInFaction(_apiGatewayProvider,
+                            cp.CurrentOwningFaction,
+                            $"\n{cp.BaseDisplayName} is being attacked! Defend it!\n");
+                        cp.LastNotifiedFaction = cp.CurrentOwningFaction;
+                    }
+
                     cp.CaptureProgress -= 1;
                     CthLogger.Debug(
                         $"{cp.BaseName} is being defended by faction {cp.CurrentOwningFaction}. Capture progress: {cp.CaptureProgress}/{baseCaptureTime}");
@@ -67,19 +81,12 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                         var previousOwningFaction = cp.CurrentOwningFaction;
                         SendToAllPlayerInFaction.SendToAllPlayersInFaction(_apiGatewayProvider, previousOwningFaction,
                             $"\n{cp.BaseDisplayName} has been lost.\n");
-                        cp.LastNotifiedFaction = previousOwningFaction;
 
                         cp.FightMode = CaptureBaseFightMode.Attacking;
                         cp.CurrentOwningFaction = 0;
+                        cp.LastNotifiedFaction = 0;
                         CthLogger.Info($"{cp.BaseName} is now neutral");
                         continue;
-                    }
-
-                    if (cp.CurrentDominatingFaction != cp.PreviousDominatingFaction)
-                    {
-                        SendToAllPlayerInFaction.SendToAllPlayersInFaction(_apiGatewayProvider, cp.CurrentOwningFaction,
-                            $"\n{cp.BaseDisplayName} is being attacked! Defend it!\n");
-                        cp.LastNotifiedFaction = cp.CurrentOwningFaction;
                     }
                 }
 
@@ -91,8 +98,12 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                     {
                         cp.CaptureProgress = 0;
                         cp.PreviousDominatingFaction = cp.CurrentDominatingFaction;
+                        cp.LastNotifiedFaction = 0;
+                        NotifyCaptureStarted(cp);
                         continue;
                     }
+
+                    NotifyCaptureStarted(cp);
 
                     cp.CaptureProgress += 1;
                     CthLogger.Debug(
@@ -107,17 +118,23 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                             $"\n{cp.BaseDisplayName} has been captured by {FactionUtils.GetFactionNameById(_apiGatewayProvider, cp.CurrentOwningFaction)}!\n");
                         cp.LastNotifiedFaction = cp.CurrentOwningFaction;
                     }
-
-                    if (cp.CurrentDominatingFaction != cp.LastNotifiedFaction)
-                    {
-                        SendToAllPlayer.SendToAllPlayers(_apiGatewayProvider,
-                            $"\n{FactionUtils.GetFactionNameById(_apiGatewayProvider, cp.CurrentDominatingFaction)} is capturing {cp.BaseDisplayName}!\n");
-                        cp.LastNotifiedFaction = cp.CurrentDominatingFaction;
-                    }
                 }
 
                 cp.PreviousDominatingFaction = cp.CurrentDominatingFaction;
             }
+        }
+
+        private void NotifyCaptureStarted(
+            CaptureBaseData captureBase
+        ) {
+            if (captureBase.CurrentDominatingFaction == captureBase.LastNotifiedFaction)
+            {
+                return;
+            }
+
+            SendToAllPlayer.SendToAllPlayers(_apiGatewayProvider,
+                $"\n{FactionUtils.GetFactionNameById(_apiGatewayProvider, captureBase.CurrentDominatingFaction)} is capturing {captureBase.BaseDisplayName}!\n");
+            captureBase.LastNotifiedFaction = captureBase.CurrentDominatingFaction;
         }
 
         public void UpdatePoints() {

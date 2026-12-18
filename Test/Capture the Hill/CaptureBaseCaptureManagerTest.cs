@@ -379,6 +379,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
         public void TestResetCaptureProgressWhenAttackersChange() {
             // Arrange
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
+            apiGatewayMock.Setup(api => api.GetPlayers(It.IsAny<Func<IMyPlayer, bool>>()))
+                .Returns(new List<CthPlayer>());
             apiGatewayMock.Setup(api =>
                 api.SendMessageTo(It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
             apiGatewayMock.Setup(m => m.TryGetFactionById(It.IsAny<long>())).Returns(new CthFaction
@@ -489,7 +491,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
             Assert.AreEqual(0, base1.CurrentOwningFaction); // Now unowned
             Assert.AreEqual(1, base1.PreviousDominatingFaction); // Still set to current dominating faction
             Assert.AreEqual(1, base1.CurrentDominatingFaction); // Still being attacked by faction 1
-            Assert.AreEqual(2, base1.LastNotifiedFaction);
+            Assert.AreEqual(0, base1.LastNotifiedFaction);
             Assert.AreEqual(CaptureBaseFightMode.Attacking, base1.FightMode); // Now in attacking mode
             CthMessage expectedBaseLostMessage = new CthMessage(MessageType.ShowMessageToPlayer,
                 $"\n{base1.BaseDisplayName} has been lost.\n");
@@ -1003,6 +1005,161 @@ namespace CaptureTheHillTest.Capture_the_Hill
             Assert.AreEqual(2, baseData.CaptureProgress);
             apiGatewayMock.Verify(api =>
                 api.SendMessageTo(It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()), Times.Never);
+        }
+
+        /// <summary>
+        /// An interruption on a neutral base clears partial progress so a later faction starts from zero.
+        /// </summary>
+        [TestMethod]
+        public void UpdateBaseCaptureProgress_WhenNeutralCaptureIsInterrupted_ResetsProgressForNextFaction() {
+            // Arrange
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            apiGateway.Setup(api => api.GetPlayers(It.IsAny<Func<IMyPlayer, bool>>()))
+                .Returns(new List<CthPlayer>());
+            apiGateway.Setup(api => api.TryGetFactionById(2))
+                .Returns(new CthFaction { FactionId = 2, Name = "Faction Two" });
+            var baseData = new CaptureBaseData
+            {
+                BaseName = "Base1",
+                BaseDisplayName = "Alpha Base",
+                CaptureBaseType = CaptureBaseType.Atmosphere,
+                CurrentDominatingFaction = 0,
+                PreviousDominatingFaction = 1,
+                CaptureProgress = 2,
+                FightMode = CaptureBaseFightMode.Attacking,
+                LastNotifiedFaction = 1
+            };
+            var basesPerPlanet = new Dictionary<string, List<CaptureBaseData>>
+            {
+                { "PlanetA", new List<CaptureBaseData> { baseData } }
+            };
+            var manager = new CaptureBaseCaptureManager(apiGateway.Object,
+                new Mock<IGameStateAccessorProvider>().Object, _defaultConfiguration);
+
+            // Act
+            manager.UpdateBaseCaptureProgress(basesPerPlanet);
+            baseData.CurrentDominatingFaction = 2;
+            manager.UpdateBaseCaptureProgress(basesPerPlanet);
+
+            // Assert
+            Assert.AreEqual(1, baseData.CaptureProgress);
+            Assert.AreEqual(2, baseData.PreviousDominatingFaction);
+            Assert.AreEqual(2, baseData.LastNotifiedFaction);
+        }
+
+        /// <summary>
+        /// Losing a base clears the prior capture announcement so its former owner is announced when recapturing.
+        /// </summary>
+        [TestMethod]
+        public void UpdateBaseCaptureProgress_WhenFormerOwnerStartsRecapturing_AnnouncesNewCaptureAttempt() {
+            // Arrange
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            apiGateway.Setup(api => api.GetPlayers(It.IsAny<Func<IMyPlayer, bool>>()))
+                .Returns(new List<CthPlayer> { new CthPlayer { SteamUserId = 300 } });
+            apiGateway.Setup(api => api.TryGetFactionById(2))
+                .Returns(new CthFaction
+                {
+                    FactionId = 2,
+                    Name = "Former Owner",
+                    Members = new List<CthFactionMember>
+                    {
+                        new CthFactionMember { PlayerId = 200, IsLeader = true }
+                    }
+                });
+            apiGateway.Setup(api => api.TryGetSteamId(200)).Returns(200UL);
+            apiGateway.Setup(api => api.SendMessageTo(
+                It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
+            var baseData = new CaptureBaseData
+            {
+                BaseName = "Base1",
+                BaseDisplayName = "Alpha Base",
+                CaptureBaseType = CaptureBaseType.Ground,
+                CurrentOwningFaction = 2,
+                CurrentDominatingFaction = 1,
+                PreviousDominatingFaction = 1,
+                CaptureProgress = 1,
+                FightMode = CaptureBaseFightMode.Defending,
+                LastNotifiedFaction = 2
+            };
+            var basesPerPlanet = new Dictionary<string, List<CaptureBaseData>>
+            {
+                { "PlanetA", new List<CaptureBaseData> { baseData } }
+            };
+            var manager = new CaptureBaseCaptureManager(apiGateway.Object,
+                new Mock<IGameStateAccessorProvider>().Object, _defaultConfiguration);
+
+            // Act: the base becomes neutral, then its former owner starts capturing it again.
+            manager.UpdateBaseCaptureProgress(basesPerPlanet);
+            baseData.CurrentDominatingFaction = 2;
+            manager.UpdateBaseCaptureProgress(basesPerPlanet);
+
+            // Assert
+            Assert.AreEqual(0, baseData.CurrentOwningFaction);
+            Assert.AreEqual(0, baseData.CaptureProgress);
+            Assert.AreEqual(2, baseData.LastNotifiedFaction);
+            apiGateway.Verify(api => api.SendMessageTo(
+                NetworkChannels.ServerToClient,
+                It.Is<CthMessage>(message =>
+                    message.Type == MessageType.ShowMessageToPlayer &&
+                    message.Data == "\nFormer Owner is capturing Alpha Base!\n"),
+                300), Times.Once);
+        }
+
+        /// <summary>
+        /// The defending faction receives an attack alert even when the attack immediately neutralizes the base.
+        /// </summary>
+        [TestMethod]
+        public void UpdateBaseCaptureProgress_WhenAttackImmediatelyNeutralizesBase_NotifiesDefenderAndAllPlayers() {
+            // Arrange
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            apiGateway.Setup(api => api.GetPlayers(It.IsAny<Func<IMyPlayer, bool>>()))
+                .Returns(new List<CthPlayer> { new CthPlayer { SteamUserId = 300 } });
+            apiGateway.Setup(api => api.TryGetFactionById(2))
+                .Returns(new CthFaction
+                {
+                    FactionId = 2,
+                    Members = new List<CthFactionMember>
+                    {
+                        new CthFactionMember { PlayerId = 200, IsLeader = true }
+                    }
+                });
+            apiGateway.Setup(api => api.TryGetSteamId(200)).Returns(200UL);
+            apiGateway.Setup(api => api.SendMessageTo(
+                It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()));
+            var baseData = new CaptureBaseData
+            {
+                BaseName = "Base1",
+                BaseDisplayName = "Alpha Base",
+                CaptureBaseType = CaptureBaseType.Ground,
+                CurrentOwningFaction = 2,
+                CurrentDominatingFaction = 1,
+                PreviousDominatingFaction = 0,
+                CaptureProgress = 1,
+                FightMode = CaptureBaseFightMode.Defending
+            };
+            var basesPerPlanet = new Dictionary<string, List<CaptureBaseData>>
+            {
+                { "PlanetA", new List<CaptureBaseData> { baseData } }
+            };
+
+            // Act
+            new CaptureBaseCaptureManager(apiGateway.Object, new Mock<IGameStateAccessorProvider>().Object,
+                    _defaultConfiguration)
+                .UpdateBaseCaptureProgress(basesPerPlanet);
+
+            // Assert
+            apiGateway.Verify(api => api.SendMessageTo(
+                NetworkChannels.ServerToClient,
+                It.Is<CthMessage>(message =>
+                    message.Type == MessageType.ShowMessageToPlayer &&
+                    message.Data == "\nAlpha Base is being attacked! Defend it!\n"),
+                200), Times.Once);
+            apiGateway.Verify(api => api.SendMessageTo(
+                NetworkChannels.ServerToClient,
+                It.Is<CthMessage>(message =>
+                    message.Type == MessageType.ShowMessageToPlayer &&
+                    message.Data == "\nAlpha Base has been lost.\n"),
+                200), Times.Once);
         }
     }
 }

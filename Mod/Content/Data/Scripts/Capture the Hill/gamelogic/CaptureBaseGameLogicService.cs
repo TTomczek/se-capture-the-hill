@@ -85,6 +85,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             string baseName,
             string baseBasicDisplayName
         ) {
+            var discoveredPlayerIds = new HashSet<long>(playerIdsInSphere);
+
             if (_modConfiguration.BroadcastBaseDiscoveryToFaction)
             {
                 var factionIds = new HashSet<long>();
@@ -103,7 +105,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                     }
                 }
 
-                BroadcastBaseDiscoveryToFaction(factionsOfPlayers, basePosition, baseName, baseBasicDisplayName);
+                discoveredPlayerIds.UnionWith(BroadcastBaseDiscoveryToFaction(factionsOfPlayers, basePosition,
+                    baseName, baseBasicDisplayName));
             }
             else
             {
@@ -112,7 +115,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                 CreateGps(basePosition, baseBasicDisplayName, playerIdsInSphere);
             }
 
-            _gameStateProvider.AddPlayersToBaseDiscovery(baseName, playerIdsInSphere);
+            _gameStateProvider.AddPlayersToBaseDiscovery(baseName, discoveredPlayerIds.ToList());
 
             if (playerIdsInSphere.Count == 0)
             {
@@ -122,12 +125,13 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             _logger?.Debug($"Adding {playerIdsInSphere.Count} players to base discovery for {baseName}");
         }
 
-        private void BroadcastBaseDiscoveryToFaction(
+        private List<long> BroadcastBaseDiscoveryToFaction(
             List<CthFaction> factions,
             Vector3D basePosition,
             string baseName,
             string baseBasicDisplayName
         ) {
+            var newlyDiscoveredPlayerIds = new List<long>();
             foreach (var faction in factions)
             {
                 var playersInFaction = faction.Members.Select(member => member.PlayerId).ToList();
@@ -135,7 +139,10 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                     _gameStateProvider.GetPlayersWhoDiscoveredBase(baseName);
                 var playersWhoDontKnowThisBase = playersInFaction.Except(playersWhoKnowsThisBase).ToList();
                 CreateGps(basePosition, baseBasicDisplayName, playersWhoDontKnowThisBase);
+                newlyDiscoveredPlayerIds.AddRange(playersWhoDontKnowThisBase);
             }
+
+            return newlyDiscoveredPlayerIds;
         }
 
         private void CreateGps(

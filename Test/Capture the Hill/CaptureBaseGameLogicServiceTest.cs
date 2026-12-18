@@ -247,7 +247,8 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 {
                     new CthFactionMember { PlayerId = 101 },
                     new CthFactionMember { PlayerId = 102 },
-                    new CthFactionMember { PlayerId = 103 }
+                    new CthFactionMember { PlayerId = 103 },
+                    new CthFactionMember { PlayerId = 104 }
                 }
             };
             var apiGateway = new Mock<IApiGatewayProvider>();
@@ -273,13 +274,14 @@ namespace CaptureTheHillTest.Capture_the_Hill
             // Assert
             apiGateway.Verify(api => api.AddGps(101, "Basic Base", It.IsAny<Vector3D>()), Times.Once);
             apiGateway.Verify(api => api.AddGps(102, "Basic Base", It.IsAny<Vector3D>()), Times.Once);
+            apiGateway.Verify(api => api.AddGps(104, "Basic Base", It.IsAny<Vector3D>()), Times.Once);
             apiGateway.Verify(api => api.AddGps(103, It.IsAny<string>(), It.IsAny<Vector3D>()), Times.Never);
-            apiGateway.Verify(api => api.AddGps(104, It.IsAny<string>(), It.IsAny<Vector3D>()), Times.Never);
             apiGateway.Verify(api => api.AddGps(105, It.IsAny<string>(), It.IsAny<Vector3D>()), Times.Never);
             gameState.Verify(state => state.AddPlayersToBaseDiscovery(
                 "Base",
-                It.Is<List<long>>(playerIds => playerIds.Count == 2 &&
-                                               playerIds.Contains(101) && playerIds.Contains(102))), Times.Once);
+                It.Is<List<long>>(playerIds => playerIds.Count == 3 &&
+                                               playerIds.Contains(101) && playerIds.Contains(102) &&
+                                               playerIds.Contains(104))), Times.Once);
         }
 
         /// <summary>
