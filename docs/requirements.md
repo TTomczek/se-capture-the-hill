@@ -18,6 +18,7 @@ ID|Status
 0008|Implemented
 0009|Implemented
 0010|Not implemented
+0011|Not implemented
 
 ## Requirements descriptions
 This section contains the detailed descriptions of the requirements for the mod. Each requirement has a unique ID, a summary and a date of creation followed by the description.
@@ -83,3 +84,15 @@ This section contains the detailed descriptions of the requirements for the mod.
     When entering a planet, any base of its highest available type may be captured as the entry base, with type order space, atmosphere, then ground. Capturing the entry base bypasses local adjacency; subsequent captures on that planet require normal local adjacency.
     The adjacency and interplanetary access rules apply to every ownership change, including attacks on bases owned by another faction. Eligibility is checked continuously during capture. If the faction loses the required access, capture progress is immediately reset to zero.
     When a qualifying ship is in range of a base that its faction cannot capture, notify the faction member or members who own or pilot the ship. The notification states the specific unmet access rule, such as lacking an adjacent owned base, lacking an owned space base for interplanetary expansion, or the target planet not being reachable. Send the notification once per player/base blocked episode; send it again only after the player leaves and re-enters range or the reason changes.
+
+    #### 0011, Capture connection graph LCD script, 2026-12-19
+
+        The mod provides a script that can be selected on LCD panels and renders the capture connection graph. Nodes are planets or capture bases; edges are the adjacency links from requirement 0010 (planet-to-planet links on the solar system layer, same-type adjacency links within a planet on the base layers). Cross-type links are not drawn.
+        The graph has four layers: Solar System (planets), Space (space bases), Atmosphere (atmosphere bases) and Ground (ground bases). Base layers show only the bases of that type on one planet at a time.
+        Only nodes discovered by the viewing player's faction or owner are shown. Bases of the faction members are included only if discovery broadcasting to the faction is enabled (requirement 0003). Undiscovered bases, edges to them and planets without any discovered base are hidden.
+        Node colors are relative to the faction owning the grid the panel is on: bases owned by that faction are green, neutral bases are white, bases owned by other factions are red. Planets use the same colors as derived from the bases the faction has discovered. A node the grid faction can currently capture under the access rules of requirement 0010 is drawn with full saturation; a node it cannot capture is drawn at 50% saturation (greyed).
+        The mode is selected with the key Mode in the panel's custom data, with the values Automatic or Manual. A missing or invalid value defaults to Automatic.
+        In Automatic mode the layer follows the altitude of the grid above the planet, using the heights of the base types from requirement 0002: above the outer-gravity base height shows Solar System, from there down to the atmosphere base height shows Space, down to the ground base height shows Atmosphere and below shows Ground. The planet shown on base layers is the planet closest to the grid. Layer changes use a fixed hysteresis of 5% of the relevant boundary height to avoid flickering at the boundaries.
+        In Manual mode the panel provides four terminal/toolbar actions: Up, Down, Left and Right. Left and Right move the node selection (highlighted) between nodes of the current layer; on the Solar System layer this selects the planet, on a base layer it cycles the discovered bases of the current planet only. Down moves from the Solar System layer to the highest available base type layer of the selected planet, then to the next lower layer with discovered bases; Up moves one layer up and, from the highest available base type layer of the planet, returns to the Solar System layer. Layers without discovered bases on the selected planet are skipped. The selected planet is kept when changing layers.
+        The panel shows one dot per layer on its left side, vertically centered, with the dot of the currently visualized layer highlighted, and the name of the current layer centered horizontally at the top.
+        If no nodes are discovered, the graph is empty and the text "No discovered bases" is shown. If the owner of the grid is not in a faction, the text "Join a faction" is shown instead of the graph.
