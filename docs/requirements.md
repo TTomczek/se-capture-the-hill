@@ -9,16 +9,19 @@ Players will be able to capture astronimical objects in space by gaining control
 ID|Status
 --|---
 0001|Implemented
-0002|Implemented
+0002|Changed
 0003|Implemented
 0004|Implemented
 0005|Implemented
-0006|Implemented
+0006|Changed
 0007|Implemented
 0008|Implemented
 0009|Implemented
 0010|Not implemented
 0011|Not implemented
+0012|Not implemented
+0013|Not implemented
+0014|Not implemented
 
 ## Requirements descriptions
 This section contains the detailed descriptions of the requirements for the mod. Each requirement has a unique ID, a summary and a date of creation followed by the description.
@@ -29,10 +32,15 @@ This section contains the detailed descriptions of the requirements for the mod.
 
 #### 0002, Capture base spawning, 2026-12-10
 
-    On every planet capture bases should be spawned. Planets with a radius of under 20000 meters should have one capture at ground level.
-    Until 60000 meters radius planets shouls have two capture bases, one at ground level and one at 50% of the planetary gravity.
-    Planets with 60000 meters radius and above should have three capture bases, one at ground level, one at 50% of the planetary gravity and one at the outer edge of the planetary gravity.
-    The bases should be spawned with a maximal distance between each other on the planet. 
+    For every planet or moon with planetary gravity, spawn capture bases using the prefab configured for each base type. The trigger and timing for spawning, and the prefab definitions, are specified elsewhere.
+    The three base types are ground, atmosphere and space. Ground bases are placed on the planetary surface. Space bases are placed at the game's planetary gravity influence boundary. Atmosphere bases are eligible only when the game-reported atmosphere outer radius minus the game-reported planet radius is at least 2 km.
+    Place each atmosphere base along the outward radial direction from the game-reported planet radius. Its altitude is selected uniformly at random from a configurable band of atmosphere thickness; the shared default band for all planet categories is 55%–65%. The nominal atmosphere base height is 60% of the atmosphere thickness.
+    For each eligible planet, choose a count independently for each base type from that type's configured inclusive integer count range for the planet's size category. Choose uniformly among the integers in the range. If a base type is ineligible, spawn zero of that type regardless of its configured minimum.
+    Determine counts from planet size category only. Gravity and atmosphere affect base eligibility and placement only; they do not modify counts.
+    Use the game-reported planet radius, excluding atmosphere and gravity range, to assign a planet or moon to one of four categories. The configuration defines explicit minimum and maximum radius bounds and whether each bound is inclusive. The four categories must be non-overlapping and cover all nonnegative radii. Defaults are: small, radius <10 km; medium, 10 km <= radius <=20 km; large, 20 km < radius <=40 km; extra large, radius >40 km.
+    The default inclusive count ranges are: small planets: 1–2 ground bases, 0–1 atmosphere bases, 0 space bases; medium planets: 1–2 ground bases, 0–1 atmosphere bases, 1–2 space bases; large planets: 2–4 ground bases, 2–3 atmosphere bases, 1–2 space bases; extra large planets: 3–5 ground bases, 2–3 atmosphere bases, 2–3 space bases.
+    If configured category bounds are invalid, use the default category bounds, log the error and notify server administrators. If a configured count range is negative or its minimum exceeds its maximum, use the default range for only that base type and category, log the error and notify server administrators.
+    Distribute bases to maximize the minimum straight-line distance between every pair of placed bases. If the selected count cannot all be placed, spawn as many as can be placed and log the shortfall.
 
 #### 0003, Capture base discovery, 2026-12-10
 
@@ -61,8 +69,9 @@ This section contains the detailed descriptions of the requirements for the mod.
 
 #### 0006, Winning the game, 2026-12-10
     
-    A faction wins the game by earning a configurable amount of points. Points are earned by capturing bases.
-    Points are given to the factions every minute. Factions get configurable points for every planet they control all bases on and planets they control the plurality of bases on.
+    A faction wins the game by earning a configurable amount of points through control of capture bases.
+    Every minute, award points once per planet. If a faction controls all bases on a planet, award it the configured full-control points for that planet's size category. Otherwise, award the configured plurality points to the faction that controls a unique plurality of the planet's bases. A tie for the highest number of bases earns no plurality points.
+    Server owners can configure nonnegative integer points-per-minute values, including zero, for each planet size category and control state. The default plurality/full-control values are: small, 1/5; medium, 2/10; large, 3/15; extra large, 4/20. Defaults increase with planet size for both control states; configured overrides may use a different progression. If a setting is absent or invalid, use the default for only that category and control state, log the issue and notify server administrators.
     
 #### 0007, Leaderboard, 2026-12-11
 
@@ -85,14 +94,43 @@ This section contains the detailed descriptions of the requirements for the mod.
     The adjacency and interplanetary access rules apply to every ownership change, including attacks on bases owned by another faction. Eligibility is checked continuously during capture. If the faction loses the required access, capture progress is immediately reset to zero.
     When a qualifying ship is in range of a base that its faction cannot capture, notify the faction member or members who own or pilot the ship. The notification states the specific unmet access rule, such as lacking an adjacent owned base, lacking an owned space base for interplanetary expansion, or the target planet not being reachable. Send the notification once per player/base blocked episode; send it again only after the player leaves and re-enters range or the reason changes.
 
-    #### 0011, Capture connection graph LCD script, 2026-12-19
+#### 0011, Capture connection graph LCD script, 2026-12-19
 
-        The mod provides a script that can be selected on LCD panels and renders the capture connection graph. Nodes are planets or capture bases; edges are the adjacency links from requirement 0010 (planet-to-planet links on the solar system layer, same-type adjacency links within a planet on the base layers). Cross-type links are not drawn.
-        The graph has four layers: Solar System (planets), Space (space bases), Atmosphere (atmosphere bases) and Ground (ground bases). Base layers show only the bases of that type on one planet at a time.
-        Only nodes discovered by the viewing player's faction or owner are shown. Bases of the faction members are included only if discovery broadcasting to the faction is enabled (requirement 0003). Undiscovered bases, edges to them and planets without any discovered base are hidden.
-        Node colors are relative to the faction owning the grid the panel is on: bases owned by that faction are green, neutral bases are white, bases owned by other factions are red. Planets use the same colors as derived from the bases the faction has discovered. A node the grid faction can currently capture under the access rules of requirement 0010 is drawn with full saturation; a node it cannot capture is drawn at 50% saturation (greyed).
-        The mode is selected with the key Mode in the panel's custom data, with the values Automatic or Manual. A missing or invalid value defaults to Automatic.
-        In Automatic mode the layer follows the altitude of the grid above the planet, using the heights of the base types from requirement 0002: above the outer-gravity base height shows Solar System, from there down to the atmosphere base height shows Space, down to the ground base height shows Atmosphere and below shows Ground. The planet shown on base layers is the planet closest to the grid. Layer changes use a fixed hysteresis of 5% of the relevant boundary height to avoid flickering at the boundaries.
-        In Manual mode the panel provides four terminal/toolbar actions: Up, Down, Left and Right. Left and Right move the node selection (highlighted) between nodes of the current layer; on the Solar System layer this selects the planet, on a base layer it cycles the discovered bases of the current planet only. Down moves from the Solar System layer to the highest available base type layer of the selected planet, then to the next lower layer with discovered bases; Up moves one layer up and, from the highest available base type layer of the planet, returns to the Solar System layer. Layers without discovered bases on the selected planet are skipped. The selected planet is kept when changing layers.
-        The panel shows one dot per layer on its left side, vertically centered, with the dot of the currently visualized layer highlighted, and the name of the current layer centered horizontally at the top.
-        If no nodes are discovered, the graph is empty and the text "No discovered bases" is shown. If the owner of the grid is not in a faction, the text "Join a faction" is shown instead of the graph.
+    The mod provides a script that can be selected on LCD panels and renders the capture connection graph. Nodes are planets or capture bases; edges are the adjacency links from requirement 0010 (planet-to-planet links on the solar system layer, same-type adjacency links within a planet on the base layers). Cross-type links are not drawn.
+    The graph has four layers: Solar System (planets), Space (space bases), Atmosphere (atmosphere bases) and Ground (ground bases). Base layers show only the bases of that type on one planet at a time.
+    Only nodes discovered by the viewing player's faction or owner are shown. Bases of the faction members are included only if discovery broadcasting to the faction is enabled (requirement 0003). Undiscovered bases, edges to them and planets without any discovered base are hidden.
+    Node colors are relative to the faction owning the grid the panel is on: bases owned by that faction are green, neutral bases are white, bases owned by other factions are red. Planets use the same colors as derived from the bases the faction has discovered. A node the grid faction can currently capture under the access rules of requirement 0010 is drawn with full saturation; a node it cannot capture is drawn at 50% saturation (greyed).
+    The mode is selected with the key Mode in the panel's custom data, with the values Automatic or Manual. A missing or invalid value defaults to Automatic.
+    In Automatic mode the layer follows the altitude of the grid above the planet, using the heights of the base types from requirement 0002: above the outer-gravity base height shows Solar System, from there down to the atmosphere base height shows Space, down to the ground base height shows Atmosphere and below shows Ground. The planet shown on base layers is the planet closest to the grid. Layer changes use a fixed hysteresis of 5% of the relevant boundary height to avoid flickering at the boundaries.
+    In Manual mode the panel provides four terminal/toolbar actions: Up, Down, Left and Right. Left and Right move the node selection (highlighted) between nodes of the current layer; on the Solar System layer this selects the planet, on a base layer it cycles the discovered bases of the current planet only. Down moves from the Solar System layer to the highest available base type layer of the selected planet, then to the next lower layer with discovered bases; Up moves one layer up and, from the highest available base type layer of the planet, returns to the Solar System layer. Layers without discovered bases on the selected planet are skipped. The selected planet is kept when changing layers.
+    The panel shows one dot per layer on its left side, vertically centered, with the dot of the currently visualized layer highlighted, and the name of the current layer centered horizontally at the top.
+    If no nodes are discovered, the graph is empty and the text "No discovered bases" is shown. If the owner of the grid is not in a faction, the text "Join a faction" is shown instead of the graph.
+
+#### 0012, Special capture bases, 2026-12-20
+
+    Configure a special-base spawn probability independently for each base type in the server configuration. The default is 30% per type. Valid values are 0–100%, inclusive; an unset value uses 30%, and an invalid value is reported and uses 30%.
+    Whenever a capture base is spawned, roll its type's probability. On success, choose uniformly at random from the configured special bases available for that base type. If no list is configured, all listed specials for that type are available. Ignore and report unknown special names and specials configured for the wrong base type. If no valid special options remain, spawn a normal base.
+    A special base uses a prefab specific to its base type and special name. If that prefab is missing, cannot be resolved, or fails to spawn, attempt to spawn the default prefab for that base type.
+    The available special bases and their fixed bonuses are:
+    Ground: Production — Geothermal Power Plant (+5% hydrogen-engine power generation); Production — Mineral Mine (+5% output of all mined resources); Production — Resource Processing Planet (+5% yield from all refined ores).
+    Atmosphere: Science — Atmospheric Laboratory (+5% wind-turbine power generation); Economical — Planetary Trade Hub (-5% prices for all services at capture bases owned by that faction); Military — Planetary Defense Station (-10% attack-caused capture-progress loss).
+    Space: Production — Solar Farm (+5% solar-panel power generation); Economical — Orbital Elevator (-5% power consumption of atmospheric and hydrogen thrusters); Science — 0g Laboratory (-5% ion-thruster power consumption).
+    A special base's bonus applies only to the faction that owns it, starting when captured and ending when it is lost or becomes neutral. Bonuses from multiple bases stack additively; for example, two +5% bonuses of the same effect grant +10%.
+    On the LCD script from requirement 0011, show special bases with an icon that identifies their category. Preserve the existing ownership and capturability color meaning.
+
+#### 0013, Round-based gameplay loop, 2026-12-20
+
+    If no saved round state exists when the server starts, immediately begin Round 1. If saved round state exists, resume it, including its round number, faction points, base ownership, bonuses, and ceasefire timing. Ceasefire time continues to elapse while the server is offline; if it expires before the server restarts, begin the next round immediately on restart.
+    At the start of each round, increment the round number after the first round, reset all faction points to zero, and spawn a new set of capture bases using requirement 0002. All newly spawned bases are neutral. Factions earn points only while a round is active, following requirement 0006. Show the current round number in both the manual leaderboard command and the periodic leaderboard broadcast.
+    When one or more factions reach the configured win threshold during a points-award cycle, the faction with the highest point total wins. If the highest total is tied, the round ends in a draw with no winning faction and no prize. At round end, remove all capture bases and stop awarding points.
+    At the end of a winning round, immediately award the winning faction a configurable prize of in-game credits, defaulting to 2,000,000. An unset setting uses the default; a negative or otherwise invalid value is reported and treated as zero. Split the prize as evenly as whole credits allow among all faction members at the moment the round ends, including offline members; give any indivisible remainder to the faction leader. A prize of zero disables the award. If a recipient's share cannot be credited, retain that share across server restarts and retry until it is credited; report failures and do not credit a share more than once.
+    Configure the ceasefire duration in the server configuration. Its default is 30 minutes. An unset setting uses the default; a negative or otherwise invalid value is reported and treated as zero. A zero-duration ceasefire starts the next round immediately, without ceasefire announcements or a reminder.
+    For a positive ceasefire, notify connected players when it begins of its duration and the time remaining until the next round. Send all connected players a reminder five minutes before the next round; if the ceasefire is shorter than five minutes, send the reminder when it begins and state the actual remaining time. Players joining during the ceasefire receive its current status. Notify all connected players when each round begins. Factions do not earn points during the ceasefire.
+    The winning faction retains the active effects of its requirement 0012 special-base bonuses throughout the ceasefire, even though the round's bases have been removed. Every other faction loses those bonuses immediately at round end; if the round is a draw, all factions lose their bonuses at round end. Reset all such bonuses when the ceasefire ends, before the next round begins. If the ceasefire duration is zero, reset all bonuses before immediately starting the next round.
+
+#### 0014, Leaderboard LCD script, 2026-12-20
+
+    The mod provides a separate script that can be selected on LCD panels and displays the current leaderboard. During an active round, show the centered heading "Leaderboard", followed by the current round number and the total points threshold to win, then a horizontal divider.
+    Below the divider, list participating factions with positive points, ordered by points from highest to lowest; order factions with equal points alphabetically by faction name. Also include the faction of the LCD's grid if it is participating, even when it has zero points. Show each faction's points, color the first three faction names gold, silver and bronze respectively, and render the LCD grid's faction name in bold.
+    If the faction list exceeds the available height below the divider, scroll the faction rows down one row per second, reversing direction at each end. If the list fits, do not scroll.
+    When no round is active, show "No active round" and no faction list. During an active round with no factions qualifying for the list, show "No faction scores yet" below the divider.
