@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.constants;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using Sandbox.ModAPI;
 
@@ -51,6 +52,18 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
         public int LargePlanetFullControlPointsPerMinute = 15;
         public int ExtraLargePlanetPluralityPointsPerMinute = 4;
         public int ExtraLargePlanetFullControlPointsPerMinute = 20;
+
+        public PlanetCategoryConfiguration SmallPlanet =
+            PlanetCategoryConfiguration.CreateDefault(PlanetSizeCategory.Small);
+
+        public PlanetCategoryConfiguration MediumPlanet =
+            PlanetCategoryConfiguration.CreateDefault(PlanetSizeCategory.Medium);
+
+        public PlanetCategoryConfiguration LargePlanet =
+            PlanetCategoryConfiguration.CreateDefault(PlanetSizeCategory.Large);
+
+        public PlanetCategoryConfiguration ExtraLargePlanet =
+            PlanetCategoryConfiguration.CreateDefault(PlanetSizeCategory.ExtraLarge);
 
         public bool BroadcastBaseDiscoveryToFaction = true;
 

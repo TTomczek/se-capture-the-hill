@@ -79,9 +79,11 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
 
             try
             {
+                ModConfiguration configuration;
+                ModConfiguration.TryGetLoaded(out configuration);
                 List<CthPlanetInfo> planetInfos = CthPlanetInfo.FromIMyEntities(new List<IMyEntity>(planets));
                 CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(planetInfos, _definitionManager, _apiGatewayProvider,
-                    _gameStateAccessor);
+                    _gameStateAccessor, configuration);
             }
             catch (Exception ex)
             {

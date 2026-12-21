@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.constants;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models;
@@ -13,11 +14,25 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
 {
     public static class CaptureBaseSpawner
     {
+        private const double MinimumAtmosphereThicknessForBases = 2000;
+
+        private sealed class PlannedBase
+        {
+            public CaptureBaseType Type;
+            public double Radius;
+        }
+
+        /// <summary>
+        /// Spawns the capture bases of every planet that has gravity and no capture bases yet. The number of bases
+        /// per type is drawn from the configured range of the planet's size category.
+        /// </summary>
         public static void CheckAndCreateBasesIfNeeded(
             List<CthPlanetInfo> planets,
             IDefinitionManagerProvider definitionManager,
             IApiGatewayProvider apiGateway,
-            IGameStateAccessorProvider gameStateAccessor
+            IGameStateAccessorProvider gameStateAccessor,
+            ModConfiguration configuration = null,
+            Random random = null
         ) {
             if (planets == null || planets.Count == 0)
             {
@@ -25,113 +40,185 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
                 return;
             }
 
+            random = random ?? new Random();
+            var settings = new PlanetSizeSettings(configuration ?? new ModConfiguration());
+            foreach (var issue in settings.Issues)
+            {
+                CthLogger.Error($"Invalid capture base spawning setting {issue.Key}: {issue.Value}");
+            }
+
             var existingBases = new List<CthEntity>();
             apiGateway.GetEntities(existingBases, e => e is MyCubeGrid && e.Name.Contains("-capture-base"));
 
             foreach (var planetInfo in planets)
             {
-                CthLogger.Debug(
-                    $"Checking planet {planetInfo.Name} with radius {planetInfo.Radius / 1000} km for capture bases.");
-
-                var basesOfPlanet = existingBases
-                    .Where(e => e.Name != null &&
-                                e.Name.StartsWith(planetInfo.Name + "-capture-base-",
-                                    StringComparison.OrdinalIgnoreCase))
-                    .ToList();
-                var requiredBaseTypes = GetRequiredBaseTypes(planetInfo.Radius / 1000);
-                var missingBaseTypes = requiredBaseTypes
-                    .Where(baseType => !basesOfPlanet.Any(e =>
-                        e.Name.EndsWith("-capture-base-" + baseType, StringComparison.OrdinalIgnoreCase)))
-                    .ToList();
-
-                if (missingBaseTypes.Count == 0)
+                if (planetInfo == null)
                 {
-                    CthLogger.Info($"{planetInfo.Name} has all required capture base types.");
                     continue;
                 }
 
-                var existingPlanetBasePositions = basesOfPlanet
-                    .Select(e => e.Position)
-                    .ToList();
-                var planetBasePositionOnGround = PositionTools.GenerateMaxDistanceSurfacePoints(
-                    planetInfo.PlanetPosition,
-                    planetInfo.Radius, existingPlanetBasePositions,
-                    existingPlanetBasePositions.Count + missingBaseTypes.Count);
-
-                var planetCenter = planetInfo.PlanetPosition;
-
-                foreach (var baseType in missingBaseTypes)
+                try
                 {
-                    if (planetBasePositionOnGround.Count > 0)
-                    {
-                        var basePosition = planetBasePositionOnGround.Pop();
-                        string prefabSubtypeId;
-                        switch (baseType)
-                        {
-                            case CaptureBaseType.Ground:
-                                prefabSubtypeId = "cth-capture-base-ground";
-                                basePosition = PositionTools.AdjustPositionForGroundContact(planetInfo,
-                                    prefabSubtypeId, basePosition, definitionManager);
-                                break;
-                            case CaptureBaseType.Atmosphere:
-                                prefabSubtypeId = "cth-capture-base-atmo";
-                                var planetGravity =
-                                    apiGateway.CalculateNaturalGravityAtPosition(basePosition) / 9.81f;
-                                basePosition = PositionTools.FindCorrectHeightForPositionForDesiredGravity(
-                                    basePosition, planetCenter, planetGravity / 2, apiGateway);
-                                break;
-                            case CaptureBaseType.Space:
-                                prefabSubtypeId = "cth-capture-base-space";
-                                basePosition = PositionTools.FindCorrectHeightForPositionForDesiredGravity(
-                                    basePosition, planetCenter, 0.0f, apiGateway);
-                                var outward = Vector3D.Normalize(basePosition - planetCenter);
-                                basePosition += outward * 1000;
-                                break;
-                            default:
-                                CthLogger.Error($"Unsupported capture base type: {baseType}");
-                                continue;
-                        }
-
-                        CreateCaptureBase(planetInfo.Name, baseType, basePosition,
-                            planetCenter, prefabSubtypeId, definitionManager, apiGateway, gameStateAccessor);
-                        CthLogger.Info($"Created {baseType} base for {planetInfo.Name}");
-                    }
-                    else
-                    {
-                        CthLogger.Error($"Found no position for Capture Base {baseType} on {planetInfo.Name}.");
-                    }
+                    SpawnBasesForPlanet(planetInfo, existingBases, settings, definitionManager, apiGateway,
+                        gameStateAccessor, random);
+                }
+                catch (Exception e)
+                {
+                    CthLogger.Error($"Failed to spawn capture bases for {planetInfo.Name}: {e}");
                 }
             }
         }
 
-        private static List<CaptureBaseType> GetRequiredBaseTypes(
-            float planetRadius
+        private static void SpawnBasesForPlanet(
+            CthPlanetInfo planetInfo,
+            List<CthEntity> existingBases,
+            PlanetSizeSettings settings,
+            IDefinitionManagerProvider definitionManager,
+            IApiGatewayProvider apiGateway,
+            IGameStateAccessorProvider gameStateAccessor,
+            Random random
         ) {
-            if (planetRadius >= 60)
+            if (float.IsNaN(planetInfo.Radius) || float.IsInfinity(planetInfo.Radius) || planetInfo.Radius <= 0)
             {
-                return new List<CaptureBaseType>
-                {
-                    CaptureBaseType.Ground,
-                    CaptureBaseType.Atmosphere,
-                    CaptureBaseType.Space
-                };
+                CthLogger.Warning(
+                    $"Cannot spawn capture bases for {planetInfo.Name}: planet radius {planetInfo.Radius} is invalid.");
+                return;
             }
 
-            if (planetRadius >= 20)
+            CthLogger.Debug(
+                $"Checking planet {planetInfo.Name} with radius {planetInfo.Radius / 1000} km for capture bases.");
+
+            var hasBases = existingBases.Any(e => e.Name != null &&
+                                                  e.Name.StartsWith(planetInfo.Name + "-capture-base-",
+                                                      StringComparison.OrdinalIgnoreCase));
+            if (hasBases)
             {
-                return new List<CaptureBaseType>
-                {
-                    CaptureBaseType.Ground,
-                    CaptureBaseType.Atmosphere
-                };
+                CthLogger.Info($"{planetInfo.Name} already has capture bases.");
+                return;
             }
 
-            return new List<CaptureBaseType> { CaptureBaseType.Ground };
+            var planetCenter = planetInfo.PlanetPosition;
+            var searchDirection = Vector3D.Up;
+            var gravityBoundary = PositionTools.FindGravityBoundaryRadius(planetCenter, searchDirection,
+                planetInfo.Radius, apiGateway);
+            if (gravityBoundary < 0 && apiGateway.CalculateNaturalGravityAtPosition(
+                    planetCenter + searchDirection * planetInfo.Radius) <= 0)
+            {
+                CthLogger.Info($"{planetInfo.Name} has no planetary gravity, no capture bases are spawned.");
+                return;
+            }
+
+            var category = settings.GetCategory(planetInfo.Radius);
+            var atmosphereThickness = planetInfo.AtmosphereRadius - planetInfo.Radius;
+            var plannedBases = new List<PlannedBase>();
+            var requestedCount = 0;
+
+            var spaceCount = DrawCount(settings, category, CaptureBaseType.Space, random);
+            requestedCount += spaceCount;
+            if (spaceCount > 0 && gravityBoundary < 0)
+            {
+                CthLogger.Warning(
+                    $"Could not determine the gravity boundary of {planetInfo.Name}; {spaceCount} space base(s) cannot be placed.");
+            }
+            else
+            {
+                for (var i = 0; i < spaceCount; i++)
+                {
+                    plannedBases.Add(new PlannedBase { Type = CaptureBaseType.Space, Radius = gravityBoundary });
+                }
+            }
+
+            var atmosphereCount = atmosphereThickness >= MinimumAtmosphereThicknessForBases
+                ? DrawCount(settings, category, CaptureBaseType.Atmosphere, random)
+                : 0;
+            requestedCount += atmosphereCount;
+            var band = settings.GetAtmosphereBand(category);
+            for (var i = 0; i < atmosphereCount; i++)
+            {
+                var fraction = band[0] + random.NextDouble() * (band[1] - band[0]);
+                plannedBases.Add(new PlannedBase
+                {
+                    Type = CaptureBaseType.Atmosphere,
+                    Radius = planetInfo.Radius + atmosphereThickness * fraction
+                });
+            }
+
+            var groundCount = DrawCount(settings, category, CaptureBaseType.Ground, random);
+            requestedCount += groundCount;
+            for (var i = 0; i < groundCount; i++)
+            {
+                plannedBases.Add(new PlannedBase { Type = CaptureBaseType.Ground, Radius = planetInfo.Radius });
+            }
+
+            var positions = PositionTools.GenerateMaxMinDistancePoints(planetCenter,
+                plannedBases.Select(b => b.Radius).ToList());
+
+            var spawned = 0;
+            var typeCounters = new Dictionary<CaptureBaseType, int>();
+            for (var i = 0; i < plannedBases.Count; i++)
+            {
+                var plannedBase = plannedBases[i];
+                var position = positions[i];
+                var prefabSubtypeId = GetPrefabSubtypeId(plannedBase.Type);
+                if (plannedBase.Type == CaptureBaseType.Ground)
+                {
+                    if (planetInfo.GetClosestPointOnSurface == null)
+                    {
+                        CthLogger.Error($"No surface information for {planetInfo.Name}, cannot place ground base.");
+                        continue;
+                    }
+
+                    position = PositionTools.AdjustPositionForGroundContact(planetInfo, prefabSubtypeId, position,
+                        definitionManager);
+                }
+
+                int index;
+                typeCounters.TryGetValue(plannedBase.Type, out index);
+                index++;
+                if (CreateCaptureBase(planetInfo.Name, plannedBase.Type, index, position, planetCenter,
+                        prefabSubtypeId, definitionManager, apiGateway, gameStateAccessor))
+                {
+                    typeCounters[plannedBase.Type] = index;
+                    spawned++;
+                    CthLogger.Info($"Created {plannedBase.Type} base {index} for {planetInfo.Name}");
+                }
+            }
+
+            if (spawned < requestedCount)
+            {
+                CthLogger.Warning(
+                    $"Placed only {spawned} of {requestedCount} capture bases for {planetInfo.Name}.");
+            }
         }
 
-        private static void CreateCaptureBase(
+        private static int DrawCount(
+            PlanetSizeSettings settings,
+            PlanetSizeCategory category,
+            CaptureBaseType baseType,
+            Random random
+        ) {
+            var range = settings.GetCountRange(category, baseType);
+            return random.Next(range.Min, range.Max + 1);
+        }
+
+        private static string GetPrefabSubtypeId(
+            CaptureBaseType baseType
+        ) {
+            switch (baseType)
+            {
+                case CaptureBaseType.Ground:
+                    return "cth-capture-base-ground";
+                case CaptureBaseType.Atmosphere:
+                    return "cth-capture-base-atmo";
+                default:
+                    return "cth-capture-base-space";
+            }
+        }
+
+        private static bool CreateCaptureBase(
             string planetName,
             CaptureBaseType baseType,
+            int index,
             Vector3D position,
             Vector3D planetCenter,
             string prefabSubtypeId,
@@ -139,13 +226,11 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             IApiGatewayProvider apiGateway,
             IGameStateAccessorProvider gameStateAccessor
         ) {
-            if (string.IsNullOrEmpty(planetName) || position.IsZero())
+            if (string.IsNullOrEmpty(planetName) || position.IsZero() || !position.IsValid())
             {
                 CthLogger.Error($"Invalid parameters for creating capture base on [{planetName}] at {position}.");
-                return;
+                return false;
             }
-
-            var orientation = PositionTools.GetSurfaceOrientation(position, planetCenter);
 
             try
             {
@@ -155,36 +240,38 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
                 {
                     CthLogger.Error(
                         $"Could not find prefab definition for {prefabSubtypeId}, cannot create capture base.");
-                    return;
+                    return false;
                 }
 
+                var orientation = PositionTools.GetSurfaceOrientation(position, planetCenter);
                 var spawnedGrids = new List<CthCubeGrid>();
                 apiGateway.SpawnPrefab(
                     spawnedGrids,
                     prefabSubtypeId,
                     position,
                     orientation,
-                    () => { HandleBaseSpawned(planetName, baseType, spawnedGrids, gameStateAccessor); }
+                    () => { HandleBaseSpawned(planetName, baseType, index, spawnedGrids, gameStateAccessor); }
                 );
+                return true;
             }
             catch (Exception e)
             {
-                CthLogger.Error(e.Message);
-                CthLogger.Error(e.StackTrace);
-                throw;
+                CthLogger.Error($"Failed to spawn {baseType} base {index} on {planetName}: {e}");
+                return false;
             }
         }
 
         private static void HandleBaseSpawned(
             string planetName,
             CaptureBaseType baseType,
+            int index,
             List<CthCubeGrid> spawnedGrids,
             IGameStateAccessorProvider gameStateAccessor
         ) {
             foreach (var spawnedGrid in spawnedGrids)
             {
-                spawnedGrid.SetName($"{planetName}-capture-base-{baseType}");
-                spawnedGrid.SetDisplayName($"{planetName} Capture Base ({baseType})");
+                spawnedGrid.SetName($"{planetName}-capture-base-{baseType}-{index}");
+                spawnedGrid.SetDisplayName($"{planetName} Capture Base ({baseType} {index})");
 
                 gameStateAccessor.AddBaseToPlanet(new CaptureBaseData(
                     planetName,

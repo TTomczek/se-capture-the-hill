@@ -19,6 +19,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
         private readonly IApiGatewayProvider _apiGatewayProvider;
         private readonly IGameStateAccessorProvider _gameStateProvider;
         private readonly ModConfiguration _configuration;
+        private readonly PlanetSizeSettings _planetSizeSettings;
         private readonly HashSet<string> _reportedMissingPlanets = new HashSet<string>();
 
         private readonly Dictionary<string, string> _invalidScoringSettingWarnings =
@@ -38,6 +39,12 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             _apiGatewayProvider = apiGatewayProvider;
             _gameStateProvider = gameStateProvider;
             _configuration = configuration;
+            _planetSizeSettings = new PlanetSizeSettings(configuration);
+            foreach (var issue in _planetSizeSettings.Issues)
+            {
+                _invalidScoringSettingWarnings[issue.Key] = issue.Value;
+            }
+
             ValidateScoringSettings();
         }
 
@@ -178,7 +185,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                     continue;
                 }
 
-                var sizeCategory = GetPlanetSizeCategory(planet.Radius / 1000f);
+                var sizeCategory = GetPlanetSizeCategory(planet.Radius);
                 var planetOwnedByFaction = IsPlanetOwnedBySingleFaction(basesOfPlanetEntry.Value);
                 if (planetOwnedByFaction != 0)
                 {
@@ -386,25 +393,10 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             }
         }
 
-        private static PlanetSizeCategory GetPlanetSizeCategory(
-            float radiusInKilometers
+        private PlanetSizeCategory GetPlanetSizeCategory(
+            float radiusInMeters
         ) {
-            if (radiusInKilometers < 10)
-            {
-                return PlanetSizeCategory.Small;
-            }
-
-            if (radiusInKilometers <= 20)
-            {
-                return PlanetSizeCategory.Medium;
-            }
-
-            if (radiusInKilometers <= 40)
-            {
-                return PlanetSizeCategory.Large;
-            }
-
-            return PlanetSizeCategory.ExtraLarge;
+            return _planetSizeSettings.GetCategory(radiusInMeters);
         }
 
         private static long IsPlanetOwnedBySingleFaction(
@@ -475,14 +467,6 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             }
 
             return allBases;
-        }
-
-        private enum PlanetSizeCategory
-        {
-            Small,
-            Medium,
-            Large,
-            ExtraLarge
         }
     }
 }

@@ -9,7 +9,7 @@ Players will be able to capture astronimical objects in space by gaining control
 ID|Status
 --|---
 0001|Implemented
-0002|Changed
+0002|Implemented
 0003|Implemented
 0004|Implemented
 0005|Implemented

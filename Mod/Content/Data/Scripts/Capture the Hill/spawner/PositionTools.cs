@@ -18,8 +18,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             Vector3D planetCenter,
             double planetRadius,
             List<Vector3D> existingPoints,
-            int desiredCount)
-        {
+            int desiredCount
+        ) {
             List<Vector3D> result = new List<Vector3D>();
 
             if (existingPoints == null)
@@ -55,11 +55,125 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             return result;
         }
 
+        /// <summary>
+        /// Places one point per entry of <paramref name="radii"/> on concentric spheres around the planet center,
+        /// maximizing the minimum straight-line distance between all pairs of points.
+        /// </summary>
+        public static List<Vector3D> GenerateMaxMinDistancePoints(
+            Vector3D planetCenter,
+            IList<double> radii
+        ) {
+            var points = new List<Vector3D>();
+            if (radii == null || radii.Count == 0)
+                return points;
+
+            points.Add(planetCenter + CreateRandomUnitVector() * radii[0]);
+            for (var i = 1; i < radii.Count; i++)
+            {
+                points.Add(FindBestCandidate(planetCenter, radii[i], points));
+            }
+
+            // Re-place each point against all others to improve on the greedy result.
+            for (var pass = 0; pass < 2 && points.Count > 1; pass++)
+            {
+                for (var i = 0; i < points.Count; i++)
+                {
+                    var others = new List<Vector3D>(points);
+                    others.RemoveAt(i);
+                    var candidate = FindBestCandidate(planetCenter, radii[i], others);
+                    if (MinimumDistance(candidate, others) > MinimumDistance(points[i], others))
+                        points[i] = candidate;
+                }
+            }
+
+            return points;
+        }
+
+        private static Vector3D FindBestCandidate(
+            Vector3D planetCenter,
+            double radius,
+            List<Vector3D> placedPoints
+        ) {
+            var best = planetCenter + CreateRandomUnitVector() * radius;
+            var bestDistance = MinimumDistance(best, placedPoints);
+            for (var i = 1; i < CandidateCount; i++)
+            {
+                var candidate = planetCenter + CreateRandomUnitVector() * radius;
+                var distance = MinimumDistance(candidate, placedPoints);
+                if (distance > bestDistance)
+                {
+                    bestDistance = distance;
+                    best = candidate;
+                }
+            }
+
+            return best;
+        }
+
+        private static double MinimumDistance(
+            Vector3D point,
+            List<Vector3D> others
+        ) {
+            var minimum = double.MaxValue;
+            foreach (var other in others)
+            {
+                minimum = Math.Min(minimum, Vector3D.Distance(point, other));
+            }
+
+            return minimum;
+        }
+
+        /// <summary>
+        /// Finds the largest radius along the direction at which natural gravity is still present.
+        /// Returns a negative value when there is no gravity at the start radius or no boundary can be found.
+        /// </summary>
+        public static double FindGravityBoundaryRadius(
+            Vector3D planetCenter,
+            Vector3D direction,
+            double startRadius,
+            IApiGatewayProvider apiGateway
+        ) {
+            Func<double, bool> hasGravity = radius =>
+                apiGateway.CalculateNaturalGravityAtPosition(planetCenter + direction * radius) > 0;
+
+            if (startRadius <= 0 || !hasGravity(startRadius))
+                return -1;
+
+            double inside = startRadius;
+            double outside = -1;
+            double probe = startRadius;
+            for (var i = 0; i < 64; i++)
+            {
+                probe *= 1.5;
+                if (!hasGravity(probe))
+                {
+                    outside = probe;
+                    break;
+                }
+
+                inside = probe;
+            }
+
+            if (outside < 0)
+                return -1;
+
+            while (outside - inside > 1)
+            {
+                var middle = (inside + outside) / 2;
+                if (hasGravity(middle))
+                    inside = middle;
+                else
+                    outside = middle;
+            }
+
+            return inside;
+        }
+
         private static Vector3D FindMostDistantCandidate(
             Vector3D planetCenter,
             double planetRadius,
-            List<Vector3D> placedPoints)
-        {
+            List<Vector3D> placedPoints
+        ) {
             Vector3D bestCandidate = planetCenter;
             double bestMinimumDistance = double.NegativeInfinity;
 
@@ -83,8 +197,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             return bestCandidate;
         }
 
-        private static Vector3D CreateRandomUnitVector()
-        {
+        private static Vector3D CreateRandomUnitVector() {
             double y = NextRandomDouble() * 2.0 - 1.0;
             double angle = NextRandomDouble() * Math.PI * 2.0;
             double horizontalRadius = Math.Sqrt(1.0 - y * y);
@@ -95,16 +208,17 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
                 horizontalRadius * Math.Sin(angle));
         }
 
-        private static double NextRandomDouble()
-        {
+        private static double NextRandomDouble() {
             lock (RandomLock)
             {
                 return RandomGenerator.NextDouble();
             }
         }
 
-        public static Vector3D[] GetSurfaceOrientation(Vector3D surfacePoint, Vector3D planetCenter)
-        {
+        public static Vector3D[] GetSurfaceOrientation(
+            Vector3D surfacePoint,
+            Vector3D planetCenter
+        ) {
             Vector3D up = Vector3D.Normalize(surfacePoint - planetCenter);
 
             Vector3D reference = Math.Abs(Vector3D.Dot(up, Vector3D.Up)) > 0.99
@@ -128,8 +242,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             double targetGravityG,
             IApiGatewayProvider apiGateway,
             double tolerance = 0.01f
-        )
-        {
+        ) {
             if (targetGravityG < 0)
                 return surfacePoint;
 
@@ -153,9 +266,12 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             return testPoint;
         }
 
-        public static Vector3D AdjustPositionForGroundContact(CthPlanetInfo planetInfo, string prefabSubtypeId,
-            Vector3D position, IDefinitionManagerProvider definitionManager)
-        {
+        public static Vector3D AdjustPositionForGroundContact(
+            CthPlanetInfo planetInfo,
+            string prefabSubtypeId,
+            Vector3D position,
+            IDefinitionManagerProvider definitionManager
+        ) {
             if (planetInfo == null)
             {
                 CthLogger.Warning("No planet found, cannot adjust position for ground contact.");
