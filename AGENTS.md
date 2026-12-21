@@ -8,6 +8,13 @@
 - Organize additions around cohesive features and the existing domain structure. Add focused abstractions when they improve testability or separate changing behavior; avoid speculative frameworks and unnecessary indirection.
 - Treat save data, configuration, and client/server messages as compatibility boundaries. Preserve existing formats where practical; introduce deliberate migrations or coordinated protocol changes when compatibility must change.
 
+## Space Engineers API boundaries
+
+- Keep direct Space Engineers API access, including `MyAPIGateway`, and raw game-owned objects in game-managed entry points such as `CaptureBaseGameLogic`, `CthServerSession`, and `CthClientSession`, or in focused adapters such as `GameApiGateway`, `GameDefinitionManager`, and classes under `mappings\models`.
+- Classes under `mappings\models` are an approved adapter boundary: they may map or wrap game API types and retain API-backed callbacks. Services may consume their `Cth*` contracts, including API-facing members, but must not call `MyAPIGateway` directly or take raw game objects as dependencies.
+- Allowed: a managed entry point or adapter reads game state and passes a `Cth*` model to a service. Disallowed: a service calls `MyAPIGateway` or accepts a raw game object to perform game API work.
+- Apply this boundary to new code and to existing code changed as part of a related task.
+
 ## Logging and player communication
 
 - Use the mod logging abstraction (`CthLogger`/`ICthLogger`) for actionable logs. Log meaningful lifecycle, command, gameplay, persistence, and messaging actions and outcomes.
