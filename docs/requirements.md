@@ -134,3 +134,15 @@ This section contains the detailed descriptions of the requirements for the mod.
     Below the divider, list participating factions with positive points, ordered by points from highest to lowest; order factions with equal points alphabetically by faction name. Also include the faction of the LCD's grid if it is participating, even when it has zero points. Show each faction's points, color the first three faction names gold, silver and bronze respectively, and render the LCD grid's faction name in bold.
     If the faction list exceeds the available height below the divider, scroll the faction rows down one row per second, reversing direction at each end. If the list fits, do not scroll.
     When no round is active, show "No active round" and no faction list. During an active round with no factions qualifying for the list, show "No faction scores yet" below the divider.
+
+
+## Ideas
+This section contains ideas for future requirements that are not yet implemented or fully specified.
+
+* Repsect faction standings. Factions not at war can't capture each other's bases. Factions at war can capture each other's bases.
+* Different round modes like:
+  * Ther faction with most bases at the end of the round wins. Round is time limited.
+  * The faction with the most points at the end of the round wins. Round is time limited.
+  * The first faction to capture the plurality of bases wins. A base can only be captured once per round.
+  * dynamic events like solar flares, asteroid showers, etc. that affect gameplay.
+  * economics buying/selling ships, resources, ammo, intel etc.
