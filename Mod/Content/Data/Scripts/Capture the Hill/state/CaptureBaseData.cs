@@ -1,5 +1,6 @@
 ﻿using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.constants;
 using ProtoBuf;
+using VRageMath;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
 {
@@ -17,30 +18,48 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
         [ProtoMember(9)] public CaptureBaseFightMode FightMode;
         [ProtoMember(10)] public long LastNotifiedFaction = 0;
         [ProtoMember(11)] public long PreviousDominatingFaction = 0;
+        [ProtoMember(13)] public double PositionX;
+        [ProtoMember(14)] public double PositionY;
+        [ProtoMember(15)] public double PositionZ;
 
-        public CaptureBaseData()
-        {
+        public Vector3D Position => new Vector3D(PositionX, PositionY, PositionZ);
+
+        public void SetPosition(
+            Vector3D position
+        ) {
+            PositionX = position.X;
+            PositionY = position.Y;
+            PositionZ = position.Z;
         }
 
-        public CaptureBaseData(string planetName, string baseName, string baseDisplayName,
+        public CaptureBaseData() {
+        }
+
+        public CaptureBaseData(
+            string planetName,
+            string baseName,
+            string baseDisplayName,
             string basicDisplayName,
-            CaptureBaseType captureBaseType, long currentOwningFaction = 0,
-            long currentDominatingFaction = 0, int captureProgress = 0,
-            CaptureBaseFightMode fightMode = CaptureBaseFightMode.Attacking)
-        {
+            CaptureBaseType captureBaseType,
+            Vector3D position = new Vector3D(),
+            long currentOwningFaction = 0,
+            long currentDominatingFaction = 0,
+            int captureProgress = 0,
+            CaptureBaseFightMode fightMode = CaptureBaseFightMode.Attacking
+        ) {
             PlanetName = planetName;
             BaseName = baseName;
             BaseDisplayName = baseDisplayName;
             BasicDisplayName = basicDisplayName;
             CaptureBaseType = captureBaseType;
+            SetPosition(position);
             CurrentOwningFaction = currentOwningFaction;
             CurrentDominatingFaction = currentDominatingFaction;
             CaptureProgress = captureProgress;
             FightMode = fightMode;
         }
 
-        public override string ToString()
-        {
+        public override string ToString() {
             return
                 $"{nameof(PlanetName)}: {PlanetName}, {nameof(BaseName)}: {BaseName}, {nameof(BaseDisplayName)}: {BaseDisplayName}, {nameof(BasicDisplayName)}: {BasicDisplayName}, {nameof(CaptureBaseType)}: {CaptureBaseType}, {nameof(CurrentOwningFaction)}: {CurrentOwningFaction}, {nameof(CurrentDominatingFaction)}: {CurrentDominatingFaction}, {nameof(CaptureProgress)}: {CaptureProgress}, {nameof(FightMode)}: {FightMode}, {nameof(LastNotifiedFaction)}: {LastNotifiedFaction}, {nameof(PreviousDominatingFaction)}: {PreviousDominatingFaction}";
         }

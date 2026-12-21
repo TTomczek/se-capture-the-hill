@@ -250,7 +250,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
                     prefabSubtypeId,
                     position,
                     orientation,
-                    () => { HandleBaseSpawned(planetName, baseType, index, spawnedGrids, gameStateAccessor); }
+                    () => { HandleBaseSpawned(planetName, baseType, index, position, spawnedGrids, gameStateAccessor); }
                 );
                 return true;
             }
@@ -265,6 +265,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             string planetName,
             CaptureBaseType baseType,
             int index,
+            Vector3D position,
             List<CthCubeGrid> spawnedGrids,
             IGameStateAccessorProvider gameStateAccessor
         ) {
@@ -273,13 +274,15 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
                 spawnedGrid.SetName($"{planetName}-capture-base-{baseType}-{index}");
                 spawnedGrid.SetDisplayName($"{planetName} Capture Base ({baseType} {index})");
 
-                gameStateAccessor.AddBaseToPlanet(new CaptureBaseData(
+                var baseData = new CaptureBaseData(
                     planetName,
                     spawnedGrid.Name,
                     spawnedGrid.DisplayName,
                     spawnedGrid.DisplayName,
-                    baseType
-                ));
+                    baseType,
+                    position
+                );
+                gameStateAccessor.AddBaseToPlanet(baseData);
 
                 spawnedGrid.SetDestructibleBlocks(false);
                 spawnedGrid.SetEditable(false);

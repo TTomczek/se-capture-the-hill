@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Sandbox.Game.Entities;
 using VRage.Game;
+using VRage.Game.ModAPI;
 using VRageMath;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models
@@ -19,6 +20,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models
         public bool Editable { get; private set; }
         public bool Save { get; private set; }
         public List<long> OwnerIds { get; set; }
+        public List<long> PilotIdentityIds { get; set; } = new List<long>();
         public long EntityId { get; private set; }
         private readonly Action<bool> _setDestructibleBlocksOnMyGridObj;
         private readonly Action<bool> _setEditableOnMyGridObj;
@@ -147,6 +149,12 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models
                 editable => { cubeGrid.Editable = editable; },
                 save => { cubeGrid.Save = save; },
                 cubeGrid.ChangeGridOwner);
+
+            cthCubeGrid.PilotIdentityIds = cubeGrid.GetFatBlocks<MyShipController>()
+                .Where(controller => controller.Pilot != null)
+                .Select(controller => ((IMyCharacter)controller.Pilot).ControllerInfo.ControllingIdentityId)
+                .Where(identityId => identityId != 0)
+                .ToList();
 
 
             return cthCubeGrid;

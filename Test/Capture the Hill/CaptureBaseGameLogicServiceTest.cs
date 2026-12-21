@@ -628,6 +628,150 @@ namespace CaptureTheHillTest.Capture_the_Hill
             apiGateway.Verify(api => api.TryGetFactionById(It.IsAny<long>()), Times.Never);
         }
 
+        /// <summary>
+        /// A faction that cannot capture the base does not become dominating and its in-progress capture is reset.
+        /// </summary>
+        [TestMethod]
+        public void CheckCapturing_WhenFactionLosesAccess_ResetsProgressAndDoesNotDominate() {
+            // Arrange
+            var captureBaseData = new CaptureBaseData("Planet", "Base", "Base", "Base",
+                CaptureBaseType.Atmosphere, captureProgress: 50) { PreviousDominatingFaction = 7 };
+            var service = CreateAccessService(captureBaseData, new Mock<IApiGatewayProvider>(), 7);
+
+            // Act
+            service.CheckCapturing(new List<CthCubeGrid> { CreateGrid(10, "Ship", false, new List<long> { 101 }) },
+                id => new List<long>());
+
+            // Assert
+            Assert.AreEqual(0L, captureBaseData.CurrentDominatingFaction);
+            Assert.AreEqual(0, captureBaseData.CaptureProgress);
+            Assert.AreEqual(0L, captureBaseData.PreviousDominatingFaction);
+        }
+
+        /// <summary>
+        /// An attacker blocked by the access rules restores the defending owner's full progress.
+        /// </summary>
+        [TestMethod]
+        public void CheckCapturing_WhenAttackerLosesAccessOnOwnedBase_RestoresOwnerProgress() {
+            // Arrange
+            var configuration = new ModConfiguration();
+            var captureBaseData = new CaptureBaseData("Planet", "Base", "Base", "Base",
+                CaptureBaseType.Atmosphere, currentOwningFaction: 3, captureProgress: 5,
+                fightMode: CaptureBaseFightMode.Defending) { PreviousDominatingFaction = 7 };
+            var service = CreateAccessService(captureBaseData, new Mock<IApiGatewayProvider>(), 7);
+
+            // Act
+            service.CheckCapturing(new List<CthCubeGrid> { CreateGrid(10, "Ship", false, new List<long> { 101 }) },
+                id => new List<long>());
+
+            // Assert
+            Assert.AreEqual(
+                ConfigByTypeHelper.GetCaptureTimeByBaseType(CaptureBaseType.Atmosphere, configuration),
+                captureBaseData.CaptureProgress);
+            Assert.AreEqual(0L, captureBaseData.CurrentDominatingFaction);
+        }
+
+        /// <summary>
+        /// A blocked player is notified once per episode, again when the reason changes or after leaving range.
+        /// </summary>
+        [TestMethod]
+        public void CheckCapturing_WhenFactionIsBlocked_NotifiesOncePerEpisode() {
+            // Arrange
+            var captureBaseData = new CaptureBaseData("Planet", "Base", "Base", "Base",
+                CaptureBaseType.Atmosphere);
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            var service = CreateAccessService(captureBaseData, apiGateway, 7);
+            var ship = new List<CthCubeGrid> { CreateGrid(10, "Ship", false, new List<long> { 101 }) };
+
+            // Act
+            service.CheckCapturing(ship, id => new List<long>());
+            service.CheckCapturing(ship, id => new List<long>());
+            service.CheckCapturing(new List<CthCubeGrid>(), id => new List<long>());
+            service.CheckCapturing(ship, id => new List<long>());
+
+            // Assert
+            apiGateway.Verify(api => api.SendMessageTo(It.IsAny<ushort>(), It.IsAny<CthMessage>(), 555UL),
+                Times.Exactly(2));
+        }
+
+        /// <summary>
+        /// A faction that may capture the base is not notified and becomes dominating.
+        /// </summary>
+        [TestMethod]
+        public void CheckCapturing_WhenFactionHasAccess_DominatesWithoutNotification() {
+            // Arrange
+            var captureBaseData = new CaptureBaseData("Planet", "Base", "Base", "Base",
+                CaptureBaseType.Ground);
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            var service = CreateAccessService(captureBaseData, apiGateway, 7);
+
+            // Act
+            service.CheckCapturing(new List<CthCubeGrid> { CreateGrid(10, "Ship", false, new List<long> { 101 }) },
+                id => new List<long>());
+
+            // Assert
+            Assert.AreEqual(7L, captureBaseData.CurrentDominatingFaction);
+            apiGateway.Verify(api => api.SendMessageTo(It.IsAny<ushort>(), It.IsAny<CthMessage>(), It.IsAny<ulong>()),
+                Times.Never);
+        }
+
+        /// <summary>
+        /// A blocked faction with greater strength does not prevent an eligible faction from capturing.
+        /// </summary>
+        [TestMethod]
+        public void CheckCapturing_WhenStrongerFactionIsBlocked_EligibleFactionDominates() {
+            // Arrange
+            var captureBaseData = new CaptureBaseData("Planet", "Base", "Base", "Base",
+                CaptureBaseType.Atmosphere);
+            var ownedGround = new CaptureBaseData("Planet", "Ground", "Ground", "Ground",
+                CaptureBaseType.Ground, currentOwningFaction: 8);
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            apiGateway.Setup(api => api.TryGetPlayerFaction(101))
+                .Returns(new CthFaction { FactionId = 7, Name = "Blocked" });
+            apiGateway.Setup(api => api.TryGetPlayerFaction(102))
+                .Returns(new CthFaction { FactionId = 8, Name = "Eligible" });
+            apiGateway.Setup(api => api.TryGetSteamId(It.IsAny<long>())).Returns(555UL);
+            apiGateway.Setup(api => api.GetPlanets()).Returns(new List<CthPlanetInfo>());
+            var gameState = new Mock<IGameStateAccessorProvider>();
+            gameState.Setup(state => state.GetAllBasesPerPlanet()).Returns(
+                new Dictionary<string, List<CaptureBaseData>>
+                {
+                    { "Planet", new List<CaptureBaseData> { captureBaseData, ownedGround } }
+                });
+            gameState.Setup(state => state.GetPlanetLinks()).Returns(new Dictionary<string, List<string>>());
+            var service = CreateService(captureBaseData, CreateGrid(1, "Capture Base", false), gameState.Object,
+                apiGateway.Object, new ModConfiguration());
+            var ships = new List<CthCubeGrid>
+            {
+                CreateGrid(10, "Big", false, new List<long> { 101 }, MyCubeSize.Large),
+                CreateGrid(11, "Small", false, new List<long> { 102 })
+            };
+
+            // Act
+            service.CheckCapturing(ships, id => new List<long>());
+
+            // Assert
+            Assert.AreEqual(8L, captureBaseData.CurrentDominatingFaction);
+        }
+
+        private static CaptureBaseGameLogicService CreateAccessService(
+            CaptureBaseData captureBaseData,
+            Mock<IApiGatewayProvider> apiGateway,
+            long shipFactionId
+        ) {
+            apiGateway.Setup(api => api.TryGetPlayerFaction(101))
+                .Returns(new CthFaction { FactionId = shipFactionId, Name = "Ship Faction" });
+            apiGateway.Setup(api => api.TryGetSteamId(101)).Returns(555UL);
+            apiGateway.Setup(api => api.GetPlanets()).Returns(new List<CthPlanetInfo>());
+            var gameState = new Mock<IGameStateAccessorProvider>();
+            gameState.Setup(state => state.GetAllBasesPerPlanet()).Returns(
+                new Dictionary<string, List<CaptureBaseData>>
+                    { { "Planet", new List<CaptureBaseData> { captureBaseData } } });
+            gameState.Setup(state => state.GetPlanetLinks()).Returns(new Dictionary<string, List<string>>());
+            return CreateService(captureBaseData, CreateGrid(1, "Capture Base", false), gameState.Object,
+                apiGateway.Object, new ModConfiguration());
+        }
+
         private static CthCubeGrid CreateGrid(
             long entityId,
             string displayName,

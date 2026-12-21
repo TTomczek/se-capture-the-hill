@@ -46,6 +46,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             string baseName
         );
 
+        Dictionary<string, List<string>> GetPlanetLinks();
+
         long GetWinnerFactionId();
 
         void SetWinnerFactionId(

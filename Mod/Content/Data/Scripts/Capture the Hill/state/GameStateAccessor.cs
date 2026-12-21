@@ -160,6 +160,17 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             return new List<long>();
         }
 
+        public Dictionary<string, List<string>> GetPlanetLinks() {
+            if (_instance == null)
+            {
+                CthLogger.Error("GameStateAccessor: _instance is null in GetPlanetLinks");
+                return new Dictionary<string, List<string>>();
+            }
+
+            // Saves from before requirement 0010 deserialize without links
+            return _instance.PlanetLinks ?? (_instance.PlanetLinks = new Dictionary<string, List<string>>());
+        }
+
         public long GetWinnerFactionId() {
             if (_instance == null)
             {

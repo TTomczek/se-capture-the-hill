@@ -85,6 +85,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             var discoveryRadius = ConfigByTypeHelper.GetDiscoveryRadiusByBaseType(
                 _captureBaseData.CaptureBaseType, _modConfiguration);
             var position = CaptureBaseGrid.PositionComp.GetPosition();
+            _captureBaseData.SetPosition(position);
             _captureSphere = new BoundingSphereD(position, captureRadius);
             _discoverySphere = new BoundingSphereD(position, discoveryRadius);
 

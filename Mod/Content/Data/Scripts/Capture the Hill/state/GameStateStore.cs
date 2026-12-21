@@ -19,5 +19,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
 
         // Faction ID of the current winner faction
         [ProtoMember(4)] public long WinnerFactionId = 0;
+
+        // Interplanetary links: source planet name -> destination planet names (requirement 0010)
+        [ProtoMember(5)] public Dictionary<string, List<string>> PlanetLinks =
+            new Dictionary<string, List<string>>();
     }
 }

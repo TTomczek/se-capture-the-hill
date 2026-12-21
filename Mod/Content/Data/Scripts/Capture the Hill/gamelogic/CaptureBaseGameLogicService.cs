@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.access;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.constants;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.faction;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models;
@@ -23,6 +25,11 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
         private readonly ModConfiguration _modConfiguration;
         private readonly ICthLogger _logger;
         private readonly int _requiredCaptureTime;
+        private readonly Random _random;
+
+        private Dictionary<long, CaptureAccessDenial> _notifiedBlockedPlayers =
+            new Dictionary<long, CaptureAccessDenial>();
+
         private int _run10ThFrameCounter;
 
         public CaptureBaseGameLogicService(
@@ -31,8 +38,10 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             IGameStateAccessorProvider gameStateProvider,
             IApiGatewayProvider apiGatewayProvider,
             ModConfiguration modConfiguration,
-            ICthLogger logger = null
+            ICthLogger logger = null,
+            Random random = null
         ) {
+            _random = random ?? new Random();
             _captureBaseData = captureBaseData;
             _captureBaseGrid = captureBaseGrid;
             _gameStateProvider = gameStateProvider;
@@ -178,7 +187,17 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             }
 
             var vehiclesInSphere = FilterForMainGrids(entitiesInSphere, getTopGridEntityIds);
-            var dominatingFaction = GetDominatingFaction(vehiclesInSphere);
+            var shipFactions = new List<KeyValuePair<CthCubeGrid, long>>();
+            var factionStrength = CollectShipFactions(vehiclesInSphere, shipFactions);
+            var denials = EvaluateAccess(shipFactions);
+            NotifyBlockedPlayers(shipFactions, denials);
+            foreach (var denied in denials.Where(entry => entry.Value != CaptureAccessDenial.None))
+            {
+                ResetCaptureProgress(denied.Key, denied.Value);
+            }
+
+            var dominatingFaction = GetDominatingFaction(factionStrength, denials);
+
             if (dominatingFaction != 0 && dominatingFaction != _captureBaseData.CurrentOwningFaction)
             {
                 _logger?.Debug($"{_captureBaseGrid.DisplayName} is being captured by faction {dominatingFaction}");
@@ -207,14 +226,10 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
             return !getTopGridEntityIds(grid.EntityId).Contains(grid.EntityId);
         }
 
-        private long GetDominatingFaction(
-            List<CthCubeGrid> vehiclesInSphere
+        private Dictionary<long, int> CollectShipFactions(
+            List<CthCubeGrid> vehiclesInSphere,
+            List<KeyValuePair<CthCubeGrid, long>> shipFactions
         ) {
-            if (vehiclesInSphere.Count == 0)
-            {
-                return 0;
-            }
-
             var factionCount = new Dictionary<long, int>();
             foreach (var vehicle in vehiclesInSphere)
             {
@@ -241,26 +256,201 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                 factionCount[playerFaction.FactionId] += vehicle.GridSize == MyCubeSize.Large
                     ? _modConfiguration.DominanceStrengthLargeGrid
                     : _modConfiguration.DominanceStrengthSmallGrid;
+                shipFactions.Add(new KeyValuePair<CthCubeGrid, long>(vehicle, playerFaction.FactionId));
             }
 
-            if (factionCount.Count == 0)
-            {
-                return 0;
-            }
+            return factionCount;
+        }
 
-            _logger?.Debug($"Faction counts in {_captureBaseGrid.DisplayName}: " +
-                           string.Join(", ", factionCount.Select(kv => $"{kv.Key}: {kv.Value}")));
-
+        private long GetDominatingFaction(
+            Dictionary<long, int> factionCount,
+            Dictionary<long, CaptureAccessDenial> denials
+        ) {
             if (factionCount.Count == 0)
             {
                 _logger?.Debug($"No factions present in {_captureBaseGrid.DisplayName}");
                 return 0;
             }
 
-            var dominatingFaction = factionCount.Aggregate((l, r) => l.Value > r.Value ? l : r).Key;
+            _logger?.Debug($"Faction counts in {_captureBaseGrid.DisplayName}: " +
+                           string.Join(", ", factionCount.Select(kv => $"{kv.Key}: {kv.Value}")));
+
+            var dominatingFaction = factionCount.Where(entry => !IsDenied(denials, entry.Key))
+                .Aggregate(default(KeyValuePair<long, int>), (l, r) => r.Value > l.Value ? r : l).Key;
+            if (dominatingFaction == 0)
+            {
+                _logger?.Debug($"All factions in {_captureBaseGrid.DisplayName} are denied access");
+                return 0;
+            }
+
             _logger?.Debug(
                 $"Dominating faction at {_captureBaseGrid.Name} is {dominatingFaction} with {factionCount[dominatingFaction]} vehicles");
             return dominatingFaction;
+        }
+
+        private static bool IsDenied(
+            Dictionary<long, CaptureAccessDenial> denials,
+            long factionId
+        ) {
+            CaptureAccessDenial denial;
+            return denials.TryGetValue(factionId, out denial) && denial != CaptureAccessDenial.None;
+        }
+
+        private Dictionary<long, CaptureAccessDenial> EvaluateAccess(
+            List<KeyValuePair<CthCubeGrid, long>> shipFactions
+        ) {
+            var denials = new Dictionary<long, CaptureAccessDenial>();
+            var factionIds = shipFactions.Select(entry => entry.Value).Distinct()
+                .Where(factionId => factionId != _captureBaseData.CurrentOwningFaction).ToList();
+            if (factionIds.Count == 0)
+            {
+                return denials;
+            }
+
+            var basesPerPlanet = _gameStateProvider.GetAllBasesPerPlanet();
+            var planetLinks = _gameStateProvider.GetPlanetLinks();
+            if (planetLinks != null)
+            {
+                var planets = _apiGatewayProvider.GetPlanets();
+                if (planets != null && basesPerPlanet != null)
+                {
+                    var planetsWithBases = planets.Where(p => p != null && basesPerPlanet.Keys.Any(name =>
+                        string.Equals(name, p.Name, StringComparison.OrdinalIgnoreCase)));
+                    PlanetLinkGraph.EnsureLinks(planetsWithBases, planetLinks, _random);
+                }
+            }
+
+            foreach (var factionId in factionIds)
+            {
+                denials[factionId] =
+                    CaptureAccessRules.Evaluate(factionId, _captureBaseData, basesPerPlanet, planetLinks);
+            }
+
+            return denials;
+        }
+
+        private void ResetCaptureProgress(
+            long blockedFactionId,
+            CaptureAccessDenial denial
+        ) {
+            if (_captureBaseData.PreviousDominatingFaction != blockedFactionId &&
+                _captureBaseData.CurrentDominatingFaction != blockedFactionId)
+            {
+                return;
+            }
+
+            if (_captureBaseData.CurrentOwningFaction == 0)
+            {
+                _captureBaseData.CaptureProgress = 0;
+                _captureBaseData.LastNotifiedFaction = 0;
+            }
+            else if (_captureBaseData.FightMode == CaptureBaseFightMode.Defending)
+            {
+                // The attacker's progress is the owner's lost progress; resetting it restores the base.
+                _captureBaseData.CaptureProgress = _requiredCaptureTime;
+            }
+
+            _captureBaseData.PreviousDominatingFaction = 0;
+            _logger?.Info(
+                $"Faction {blockedFactionId} lost capture access to {_captureBaseData.BaseName} ({denial}), capture progress reset.");
+        }
+
+        private void NotifyBlockedPlayers(
+            List<KeyValuePair<CthCubeGrid, long>> shipFactions,
+            Dictionary<long, CaptureAccessDenial> denials
+        ) {
+            var currentlyBlocked = new Dictionary<long, CaptureAccessDenial>();
+            foreach (var ship in shipFactions)
+            {
+                CaptureAccessDenial denial;
+                if (!denials.TryGetValue(ship.Value, out denial) || denial == CaptureAccessDenial.None)
+                {
+                    continue;
+                }
+
+                var recipients = new List<long>();
+                var ownerId = ship.Key.OwnerIds.FirstOrDefault();
+                if (ownerId != 0)
+                {
+                    recipients.Add(ownerId);
+                }
+
+                foreach (var pilotId in ship.Key.PilotIdentityIds ?? new List<long>())
+                {
+                    var pilotFaction = _apiGatewayProvider.TryGetPlayerFaction(pilotId);
+                    if (pilotFaction != null && pilotFaction.FactionId == ship.Value)
+                    {
+                        recipients.Add(pilotId);
+                    }
+                }
+
+                foreach (var recipient in recipients)
+                {
+                    currentlyBlocked[recipient] = denial;
+                }
+            }
+
+            var previouslyNotified = _notifiedBlockedPlayers;
+            _notifiedBlockedPlayers = new Dictionary<long, CaptureAccessDenial>();
+            foreach (var entry in currentlyBlocked)
+            {
+                CaptureAccessDenial previousDenial;
+                if (previouslyNotified.TryGetValue(entry.Key, out previousDenial) && previousDenial == entry.Value)
+                {
+                    _notifiedBlockedPlayers[entry.Key] = entry.Value;
+                    continue;
+                }
+
+                if (SendBlockedNotification(entry.Key, entry.Value))
+                {
+                    _notifiedBlockedPlayers[entry.Key] = entry.Value;
+                }
+            }
+        }
+
+        private bool SendBlockedNotification(
+            long playerId,
+            CaptureAccessDenial denial
+        ) {
+            try
+            {
+                var message = new CthMessage(MessageType.ShowMessageToPlayer, GetDenialText(denial));
+                _apiGatewayProvider.SendMessageTo(NetworkChannels.ServerToClient, message,
+                    _apiGatewayProvider.TryGetSteamId(playerId));
+                _logger?.Debug($"Notified player {playerId} that {_captureBaseData.BaseName} is blocked: {denial}");
+                return true;
+            }
+            catch (Exception exception)
+            {
+                _logger?.Error(
+                    $"Failed to notify player {playerId} about blocked capture of {_captureBaseData.BaseName}: {exception}");
+                return false;
+            }
+        }
+
+        private string GetDenialText(
+            CaptureAccessDenial denial
+        ) {
+            var baseName = _captureBaseData.BasicDisplayName;
+            var planetName = _captureBaseData.PlanetName;
+            switch (denial)
+            {
+                case CaptureAccessDenial.AtmosphereNotEligible:
+                    return
+                        $"\nYou cannot capture {baseName}: your faction owns no capture base, so only ground and space bases can be captured.\n";
+                case CaptureAccessDenial.NoAdjacentBase:
+                    return
+                        $"\nYou cannot capture {baseName}: your faction lacks an adjacent owned base on {planetName}.\n";
+                case CaptureAccessDenial.NoSpaceBase:
+                    return
+                        $"\nYou cannot capture {baseName}: your faction lacks an owned space base for interplanetary expansion.\n";
+                case CaptureAccessDenial.PlanetNotReachable:
+                    return
+                        $"\nYou cannot capture {baseName}: {planetName} is not reachable from your space bases.\n";
+                default:
+                    return
+                        $"\nYou cannot capture {baseName}: capture the highest available base type on {planetName} first as the entry base.\n";
+            }
         }
 
         private void NotifyPlayerToJoinFaction(
