@@ -11,6 +11,7 @@ using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using VRage.Game.ModAPI;
+using VRageMath;
 
 namespace CaptureTheHillTest.Capture_the_Hill
 {
@@ -18,7 +19,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
     public sealed class CaptureBaseCaptureManagerTest
     {
         private ModConfiguration _defaultConfiguration = new ModConfiguration(groundBaseCaptureTimeInSeconds: 3,
-            atmosphereBaseCaptureTimeInSeconds: 5, spaceBaseCaptureTimeInSeconds: 10, pointsPerOwnedPlanet: 5,
+            atmosphereBaseCaptureTimeInSeconds: 5, spaceBaseCaptureTimeInSeconds: 10,
             pointsForFactionToWin: 5);
 
         [TestInitialize]
@@ -713,9 +714,14 @@ namespace CaptureTheHillTest.Capture_the_Hill
             var state = new Mock<IGameStateAccessorProvider>();
             state.Setup(s => s.GetAllBasesPerPlanet()).Returns(basesPerPlanet);
             state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            apiGateway.Setup(api => api.GetPlanets()).Returns(new List<CthPlanetInfo>
+            {
+                new CthPlanetInfo("PlanetA", 5000, Vector3D.Zero),
+                new CthPlanetInfo("PlanetB", 5000, Vector3D.Zero)
+            });
 
-            var manager = new CaptureBaseCaptureManager(new Mock<IApiGatewayProvider>().Object, state.Object,
-                _defaultConfiguration);
+            var manager = new CaptureBaseCaptureManager(apiGateway.Object, state.Object, _defaultConfiguration);
 
             // Act
             manager.UpdatePoints();
@@ -732,7 +738,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
         public void UpdatePoints_IgnoresNullBasesWhenCalculatingPlanetDominance() {
             // Arrange
             ModConfiguration configuration = new ModConfiguration(groundBaseCaptureTimeInSeconds: 3,
-                atmosphereBaseCaptureTimeInSeconds: 5, spaceBaseCaptureTimeInSeconds: 10, pointsPerOwnedPlanet: 5,
+                atmosphereBaseCaptureTimeInSeconds: 5, spaceBaseCaptureTimeInSeconds: 10,
                 pointsForFactionToWin: 5);
             var basesPerPlanet = new Dictionary<string, List<CaptureBaseData>>
             {
@@ -752,15 +758,20 @@ namespace CaptureTheHillTest.Capture_the_Hill
             var state = new Mock<IGameStateAccessorProvider>();
             state.Setup(s => s.GetAllBasesPerPlanet()).Returns(basesPerPlanet);
             state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            apiGateway.Setup(api => api.GetPlanets()).Returns(new List<CthPlanetInfo>
+            {
+                new CthPlanetInfo("PlanetA", 5000, Vector3D.Zero)
+            });
 
             var manager =
-                new CaptureBaseCaptureManager(new Mock<IApiGatewayProvider>().Object, state.Object, configuration);
+                new CaptureBaseCaptureManager(apiGateway.Object, state.Object, configuration);
 
             // Act
             manager.UpdatePoints();
 
             // Assert
-            state.Verify(s => s.AddPointsToFaction(1, configuration.PointsForPlanetDominance, configuration),
+            state.Verify(s => s.AddPointsToFaction(1, 1, configuration),
                 Times.Once);
             state.Verify(s => s.AddPointsToFaction(2, It.IsAny<int>(), It.IsAny<ModConfiguration>()), Times.Never);
         }
@@ -786,8 +797,12 @@ namespace CaptureTheHillTest.Capture_the_Hill
             var state = new Mock<IGameStateAccessorProvider>();
             state.Setup(s => s.GetAllBasesPerPlanet()).Returns(basesPerPlanet);
             state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
-            var manager = new CaptureBaseCaptureManager(new Mock<IApiGatewayProvider>().Object, state.Object,
-                _defaultConfiguration);
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            apiGateway.Setup(api => api.GetPlanets()).Returns(new List<CthPlanetInfo>
+            {
+                new CthPlanetInfo("PlanetA", 5000, Vector3D.Zero)
+            });
+            var manager = new CaptureBaseCaptureManager(apiGateway.Object, state.Object, _defaultConfiguration);
 
             // Act
             manager.UpdatePoints();
@@ -817,6 +832,10 @@ namespace CaptureTheHillTest.Capture_the_Hill
             state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int> { { 7, 5 } });
             var player = new CthPlayer { SteamUserId = 123 };
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
+            apiGatewayMock.Setup(api => api.GetPlanets()).Returns(new List<CthPlanetInfo>
+            {
+                new CthPlanetInfo("PlanetA", 5000, Vector3D.Zero)
+            });
             apiGatewayMock.Setup(api => api.TryGetFactionById(7)).Returns(new CthFaction
             {
                 FactionId = 7,
@@ -841,6 +860,277 @@ namespace CaptureTheHillTest.Capture_the_Hill
                     message.Type == MessageType.ShowMessageToPlayer &&
                     message.Data == "\n### Winning Faction wins the game! ###\n"),
                 123), Times.Once);
+        }
+
+        /**
+         * Test that a planet without matching radius information is skipped rather than awarding points.
+         */
+        [TestMethod]
+        public void UpdatePoints_WhenPlanetInformationIsMissing_DoesNotAwardPoints() {
+            // Arrange
+            var state = new Mock<IGameStateAccessorProvider>();
+            state.Setup(s => s.GetAllBasesPerPlanet()).Returns(new Dictionary<string, List<CaptureBaseData>>
+            {
+                {
+                    "PlanetA", new List<CaptureBaseData>
+                    {
+                        new CaptureBaseData("PlanetA", "BaseA", "Base A", "Base A", CaptureBaseType.Ground,
+                            currentOwningFaction: 1)
+                    }
+                }
+            });
+            state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            apiGateway.Setup(api => api.GetPlanets()).Returns(new List<CthPlanetInfo>());
+            var manager = new CaptureBaseCaptureManager(apiGateway.Object, state.Object, _defaultConfiguration);
+
+            // Act
+            manager.UpdatePoints();
+
+            // Assert
+            state.Verify(s => s.AddPointsToFaction(It.IsAny<long>(), It.IsAny<int>(),
+                It.IsAny<ModConfiguration>()), Times.Never);
+        }
+
+        /**
+         * Test that invalid planet radius data is skipped rather than awarding points.
+         */
+        [TestMethod]
+        public void UpdatePoints_WhenPlanetRadiusIsInvalid_DoesNotAwardPoints() {
+            // Arrange
+            var state = new Mock<IGameStateAccessorProvider>();
+            state.Setup(s => s.GetAllBasesPerPlanet()).Returns(new Dictionary<string, List<CaptureBaseData>>
+            {
+                {
+                    "PlanetA", new List<CaptureBaseData>
+                    {
+                        new CaptureBaseData("PlanetA", "BaseA", "Base A", "Base A", CaptureBaseType.Ground,
+                            currentOwningFaction: 1)
+                    }
+                }
+            });
+            state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            apiGateway.Setup(api => api.GetPlanets()).Returns(new List<CthPlanetInfo>
+            {
+                new CthPlanetInfo("PlanetA", float.NaN, Vector3D.Zero)
+            });
+            var manager = new CaptureBaseCaptureManager(apiGateway.Object, state.Object, _defaultConfiguration);
+
+            // Act
+            manager.UpdatePoints();
+
+            // Assert
+            state.Verify(s => s.AddPointsToFaction(It.IsAny<long>(), It.IsAny<int>(),
+                It.IsAny<ModConfiguration>()), Times.Never);
+        }
+
+        /**
+         * Test that an invalid scoring setting is retried for administrators who connect after the first scoring cycle.
+         */
+        [TestMethod]
+        public void UpdatePoints_WhenAdministratorJoinsLater_NotifiesThemAboutInvalidScoringSetting() {
+            // Arrange
+            var configuration = new ModConfiguration(smallPlanetFullControlPointsPerMinute: -1);
+            var state = new Mock<IGameStateAccessorProvider>();
+            state.Setup(s => s.GetAllBasesPerPlanet()).Returns(new Dictionary<string, List<CaptureBaseData>>
+            {
+                {
+                    "PlanetA", new List<CaptureBaseData>
+                    {
+                        new CaptureBaseData("PlanetA", "BaseA", "Base A", "Base A", CaptureBaseType.Ground,
+                            currentOwningFaction: 1)
+                    }
+                }
+            });
+            state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            apiGateway.Setup(api => api.GetPlanets()).Returns(new List<CthPlanetInfo>
+            {
+                new CthPlanetInfo("PlanetA", 5000, Vector3D.Zero)
+            });
+            apiGateway.Setup(api => api.GetAdministrators()).Returns(new List<CthPlayer>());
+            var manager = new CaptureBaseCaptureManager(apiGateway.Object, state.Object, configuration);
+            apiGateway.Verify(api => api.GetAdministrators(), Times.Never);
+
+            // Act
+            manager.UpdatePoints();
+            apiGateway.Setup(api => api.GetAdministrators()).Returns(new List<CthPlayer>
+            {
+                new CthPlayer { SteamUserId = 456 }
+            });
+            manager.UpdatePoints();
+
+            // Assert
+            apiGateway.Verify(api => api.SendMessageTo(
+                NetworkChannels.ServerToClient,
+                It.Is<CthMessage>(message => message.Data.Contains("SmallPlanetFullControlPointsPerMinute")),
+                456), Times.Once);
+        }
+
+        /**
+         * Test that size-category full-control settings award the configured default for the planet radius.
+         */
+        [TestMethod]
+        [DataRow(5000, 5)]
+        [DataRow(10000, 10)]
+        [DataRow(15000, 10)]
+        [DataRow(20000, 10)]
+        [DataRow(20001, 15)]
+        [DataRow(30000, 15)]
+        [DataRow(40000, 15)]
+        [DataRow(40001, 20)]
+        [DataRow(50000, 20)]
+        public void UpdatePoints_UsesSizeCategoryFullControlPoints(
+            int radius,
+            int expectedPoints
+        ) {
+            // Arrange
+            var state = new Mock<IGameStateAccessorProvider>();
+            state.Setup(s => s.GetAllBasesPerPlanet()).Returns(new Dictionary<string, List<CaptureBaseData>>
+            {
+                {
+                    "PlanetA", new List<CaptureBaseData>
+                    {
+                        new CaptureBaseData("PlanetA", "BaseA", "Base A", "Base A", CaptureBaseType.Ground,
+                            currentOwningFaction: 1)
+                    }
+                }
+            });
+            state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            apiGateway.Setup(api => api.GetPlanets()).Returns(new List<CthPlanetInfo>
+            {
+                new CthPlanetInfo("PlanetA", radius, Vector3D.Zero)
+            });
+            var manager = new CaptureBaseCaptureManager(apiGateway.Object, state.Object, _defaultConfiguration);
+
+            // Act
+            manager.UpdatePoints();
+
+            // Assert
+            state.Verify(s => s.AddPointsToFaction(1, expectedPoints, _defaultConfiguration), Times.Once);
+        }
+
+        /**
+         * Test that size-category plurality settings award the configured default for the planet radius.
+         */
+        [TestMethod]
+        [DataRow(5000, 1)]
+        [DataRow(15000, 2)]
+        [DataRow(30000, 3)]
+        [DataRow(50000, 4)]
+        public void UpdatePoints_UsesSizeCategoryPluralityPoints(
+            int radius,
+            int expectedPoints
+        ) {
+            // Arrange
+            var state = new Mock<IGameStateAccessorProvider>();
+            state.Setup(s => s.GetAllBasesPerPlanet()).Returns(new Dictionary<string, List<CaptureBaseData>>
+            {
+                {
+                    "PlanetA", new List<CaptureBaseData>
+                    {
+                        new CaptureBaseData("PlanetA", "BaseA1", "Base A1", "Base A1", CaptureBaseType.Ground,
+                            currentOwningFaction: 1),
+                        new CaptureBaseData("PlanetA", "BaseA2", "Base A2", "Base A2", CaptureBaseType.Ground,
+                            currentOwningFaction: 1),
+                        new CaptureBaseData("PlanetA", "BaseA3", "Base A3", "Base A3", CaptureBaseType.Ground,
+                            currentOwningFaction: 2)
+                    }
+                }
+            });
+            state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            apiGateway.Setup(api => api.GetPlanets()).Returns(new List<CthPlanetInfo>
+            {
+                new CthPlanetInfo("PlanetA", radius, Vector3D.Zero)
+            });
+            var manager = new CaptureBaseCaptureManager(apiGateway.Object, state.Object, _defaultConfiguration);
+
+            // Act
+            manager.UpdatePoints();
+
+            // Assert
+            state.Verify(s => s.AddPointsToFaction(1, expectedPoints, _defaultConfiguration), Times.Once);
+        }
+
+        /**
+         * Test that a negative scoring setting uses its default value and notifies a connected administrator.
+         */
+        [TestMethod]
+        public void UpdatePoints_WhenConfiguredPointsAreNegative_UsesDefaultAndNotifiesAdministrators() {
+            // Arrange
+            var configuration = new ModConfiguration(smallPlanetFullControlPointsPerMinute: -1);
+            var state = new Mock<IGameStateAccessorProvider>();
+            state.Setup(s => s.GetAllBasesPerPlanet()).Returns(new Dictionary<string, List<CaptureBaseData>>
+            {
+                {
+                    "PlanetA", new List<CaptureBaseData>
+                    {
+                        new CaptureBaseData("PlanetA", "BaseA", "Base A", "Base A", CaptureBaseType.Ground,
+                            currentOwningFaction: 1)
+                    }
+                }
+            });
+            state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            apiGateway.Setup(api => api.GetPlanets()).Returns(new List<CthPlanetInfo>
+            {
+                new CthPlanetInfo("PlanetA", 5000, Vector3D.Zero)
+            });
+            apiGateway.Setup(api => api.GetAdministrators()).Returns(new List<CthPlayer>
+            {
+                new CthPlayer { SteamUserId = 456 }
+            });
+            var manager = new CaptureBaseCaptureManager(apiGateway.Object, state.Object, configuration);
+
+            // Act
+            manager.UpdatePoints();
+
+            // Assert
+            state.Verify(s => s.AddPointsToFaction(1, 5, configuration), Times.Once);
+            apiGateway.Verify(api => api.SendMessageTo(
+                NetworkChannels.ServerToClient,
+                It.Is<CthMessage>(message => message.Data.Contains("SmallPlanetFullControlPointsPerMinute") &&
+                                             message.Data.Contains("using default 5")),
+                456), Times.Once);
+        }
+
+        /**
+         * Test that a zero-point plurality setting is valid and does not award points.
+         */
+        [TestMethod]
+        public void UpdatePoints_WhenPluralityPointsAreZero_DoesNotAwardPoints() {
+            // Arrange
+            var configuration = new ModConfiguration(smallPlanetPluralityPointsPerMinute: 0);
+            var state = new Mock<IGameStateAccessorProvider>();
+            state.Setup(s => s.GetAllBasesPerPlanet()).Returns(new Dictionary<string, List<CaptureBaseData>>
+            {
+                {
+                    "PlanetA", new List<CaptureBaseData>
+                    {
+                        new CaptureBaseData("PlanetA", "BaseA1", "Base A1", "Base A1", CaptureBaseType.Ground,
+                            currentOwningFaction: 1),
+                        new CaptureBaseData("PlanetA", "BaseA2", "Base A2", "Base A2", CaptureBaseType.Ground,
+                            currentOwningFaction: 2)
+                    }
+                }
+            });
+            state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int>());
+            var apiGateway = new Mock<IApiGatewayProvider>();
+            apiGateway.Setup(api => api.GetPlanets()).Returns(new List<CthPlanetInfo>
+            {
+                new CthPlanetInfo("PlanetA", 5000, Vector3D.Zero)
+            });
+            var manager = new CaptureBaseCaptureManager(apiGateway.Object, state.Object, configuration);
+
+            // Act
+            manager.UpdatePoints();
+
+            // Assert
+            state.Verify(s => s.AddPointsToFaction(It.IsAny<long>(), It.IsAny<int>(),
+                It.IsAny<ModConfiguration>()), Times.Never);
         }
 
         /**

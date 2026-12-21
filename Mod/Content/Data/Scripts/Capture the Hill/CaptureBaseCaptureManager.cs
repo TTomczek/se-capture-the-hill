@@ -1,11 +1,14 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.constants;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.faction;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messages;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
 
@@ -16,6 +19,16 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
         private readonly IApiGatewayProvider _apiGatewayProvider;
         private readonly IGameStateAccessorProvider _gameStateProvider;
         private readonly ModConfiguration _configuration;
+        private readonly HashSet<string> _reportedMissingPlanets = new HashSet<string>();
+
+        private readonly Dictionary<string, string> _invalidScoringSettingWarnings =
+            new Dictionary<string, string>();
+
+        private readonly Dictionary<string, HashSet<ulong>> _notifiedInvalidPointSettings =
+            new Dictionary<string, HashSet<ulong>>();
+
+        private readonly HashSet<string> _reportedNotificationFailures = new HashSet<string>();
+        private bool _administratorLookupFailureLogged;
 
         public CaptureBaseCaptureManager(
             IApiGatewayProvider apiGatewayProvider,
@@ -25,6 +38,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             _apiGatewayProvider = apiGatewayProvider;
             _gameStateProvider = gameStateProvider;
             _configuration = configuration;
+            ValidateScoringSettings();
         }
 
         public void UpdateBaseCaptureProgress(
@@ -138,27 +152,51 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
         }
 
         public void UpdatePoints() {
+            NotifyPendingAdministratorWarnings();
             var basesPerPlanet = _gameStateProvider.GetAllBasesPerPlanet();
+            var planets = _apiGatewayProvider.GetPlanets() ?? new List<CthPlanetInfo>();
             foreach (var basesOfPlanetEntry in basesPerPlanet)
             {
+                var planet = planets.FirstOrDefault(p => p != null &&
+                                                         string.Equals(p.Name, basesOfPlanetEntry.Key,
+                                                             StringComparison.OrdinalIgnoreCase));
+                if (planet == null)
+                {
+                    if (_reportedMissingPlanets.Add(basesOfPlanetEntry.Key))
+                    {
+                        CthLogger.Warning(
+                            $"Cannot award points for {basesOfPlanetEntry.Key}: planet information is unavailable.");
+                    }
+
+                    continue;
+                }
+
+                if (float.IsNaN(planet.Radius) || float.IsInfinity(planet.Radius) || planet.Radius < 0)
+                {
+                    CthLogger.Warning(
+                        $"Cannot award points for {basesOfPlanetEntry.Key}: planet radius {planet.Radius} is invalid.");
+                    continue;
+                }
+
+                var sizeCategory = GetPlanetSizeCategory(planet.Radius / 1000f);
                 var planetOwnedByFaction = IsPlanetOwnedBySingleFaction(basesOfPlanetEntry.Value);
                 if (planetOwnedByFaction != 0)
                 {
-                    _gameStateProvider.AddPointsToFaction(planetOwnedByFaction,
-                        _configuration.PointsPerOwnedPlanet, _configuration);
+                    AwardPoints(planetOwnedByFaction,
+                        GetPointsPerMinute(sizeCategory, true), _configuration);
                 }
                 else
                 {
                     var dominatingFaction = GetDominatingFaction(basesOfPlanetEntry.Value);
                     if (dominatingFaction != 0)
                     {
-                        _gameStateProvider.AddPointsToFaction(dominatingFaction,
-                            _configuration.PointsForPlanetDominance, _configuration);
+                        AwardPoints(dominatingFaction,
+                            GetPointsPerMinute(sizeCategory, false), _configuration);
                     }
                 }
-
-                CheckWin();
             }
+
+            CheckWin();
         }
 
         public void PrintLeaderboard() {
@@ -190,6 +228,183 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             var winMessage = $"\n### {factionName} wins the game! ###\n";
             SendToAllPlayer.SendToAllPlayers(_apiGatewayProvider, winMessage);
             CthLogger.Info($"{factionName} wins");
+        }
+
+        private void AwardPoints(
+            long factionId,
+            int points,
+            ModConfiguration configuration
+        ) {
+            if (points > 0)
+            {
+                _gameStateProvider.AddPointsToFaction(factionId, points, configuration);
+            }
+        }
+
+        private int GetPointsPerMinute(
+            PlanetSizeCategory sizeCategory,
+            bool fullControl
+        ) {
+            string settingName;
+            int configuredPoints;
+            int defaultPoints;
+            switch (sizeCategory)
+            {
+                case PlanetSizeCategory.Small:
+                    settingName = fullControl
+                        ? nameof(_configuration.SmallPlanetFullControlPointsPerMinute)
+                        : nameof(_configuration.SmallPlanetPluralityPointsPerMinute);
+                    configuredPoints = fullControl
+                        ? _configuration.SmallPlanetFullControlPointsPerMinute
+                        : _configuration.SmallPlanetPluralityPointsPerMinute;
+                    defaultPoints = fullControl ? 5 : 1;
+                    break;
+                case PlanetSizeCategory.Medium:
+                    settingName = fullControl
+                        ? nameof(_configuration.MediumPlanetFullControlPointsPerMinute)
+                        : nameof(_configuration.MediumPlanetPluralityPointsPerMinute);
+                    configuredPoints = fullControl
+                        ? _configuration.MediumPlanetFullControlPointsPerMinute
+                        : _configuration.MediumPlanetPluralityPointsPerMinute;
+                    defaultPoints = fullControl ? 10 : 2;
+                    break;
+                case PlanetSizeCategory.Large:
+                    settingName = fullControl
+                        ? nameof(_configuration.LargePlanetFullControlPointsPerMinute)
+                        : nameof(_configuration.LargePlanetPluralityPointsPerMinute);
+                    configuredPoints = fullControl
+                        ? _configuration.LargePlanetFullControlPointsPerMinute
+                        : _configuration.LargePlanetPluralityPointsPerMinute;
+                    defaultPoints = fullControl ? 15 : 3;
+                    break;
+                default:
+                    settingName = fullControl
+                        ? nameof(_configuration.ExtraLargePlanetFullControlPointsPerMinute)
+                        : nameof(_configuration.ExtraLargePlanetPluralityPointsPerMinute);
+                    configuredPoints = fullControl
+                        ? _configuration.ExtraLargePlanetFullControlPointsPerMinute
+                        : _configuration.ExtraLargePlanetPluralityPointsPerMinute;
+                    defaultPoints = fullControl ? 20 : 4;
+                    break;
+            }
+
+            var isMissing = _configuration.MissingScoringSettings.Contains(settingName);
+            if (!isMissing && configuredPoints >= 0)
+            {
+                return configuredPoints;
+            }
+
+            var warning = isMissing
+                ? $"Scoring setting {settingName} is missing; using default {defaultPoints}."
+                : $"Invalid scoring setting {settingName}={configuredPoints}; using default {defaultPoints}.";
+            if (!_invalidScoringSettingWarnings.ContainsKey(settingName))
+            {
+                CthLogger.Warning(warning);
+                _invalidScoringSettingWarnings.Add(settingName, warning);
+            }
+
+            return defaultPoints;
+        }
+
+        private void ValidateScoringSettings() {
+            foreach (PlanetSizeCategory category in Enum.GetValues(typeof(PlanetSizeCategory)))
+            {
+                GetPointsPerMinute(category, false);
+                GetPointsPerMinute(category, true);
+            }
+        }
+
+        private void NotifyPendingAdministratorWarnings() {
+            foreach (var warning in _invalidScoringSettingWarnings)
+            {
+                NotifyAdministrators(warning.Key, warning.Value);
+            }
+        }
+
+        private void NotifyAdministrators(
+            string settingName,
+            string message
+        ) {
+            var notification = new CthMessage(MessageType.ShowMessageToPlayer, message);
+            List<CthPlayer> administrators;
+            try
+            {
+                administrators = _apiGatewayProvider.GetAdministrators();
+                _administratorLookupFailureLogged = false;
+            }
+            catch (Exception exception)
+            {
+                if (!_administratorLookupFailureLogged)
+                {
+                    CthLogger.Error($"Failed to find administrators for scoring setting {settingName}: {exception}");
+                    _administratorLookupFailureLogged = true;
+                }
+
+                return;
+            }
+
+            if (administrators == null)
+            {
+                return;
+            }
+
+            foreach (var administrator in administrators)
+            {
+                if (administrator == null)
+                {
+                    continue;
+                }
+
+                HashSet<ulong> notifiedAdministrators;
+                if (!_notifiedInvalidPointSettings.TryGetValue(settingName, out notifiedAdministrators))
+                {
+                    notifiedAdministrators = new HashSet<ulong>();
+                    _notifiedInvalidPointSettings.Add(settingName, notifiedAdministrators);
+                }
+
+                if (notifiedAdministrators.Contains(administrator.SteamUserId))
+                {
+                    continue;
+                }
+
+                var failureKey = settingName + ":" + administrator.SteamUserId;
+                try
+                {
+                    _apiGatewayProvider.SendMessageTo(NetworkChannels.ServerToClient, notification,
+                        administrator.SteamUserId);
+                    notifiedAdministrators.Add(administrator.SteamUserId);
+                    _reportedNotificationFailures.Remove(failureKey);
+                }
+                catch (Exception exception)
+                {
+                    if (_reportedNotificationFailures.Add(failureKey))
+                    {
+                        CthLogger.Error(
+                            $"Failed to notify administrator {administrator.SteamUserId} about scoring setting {settingName}: {exception}");
+                    }
+                }
+            }
+        }
+
+        private static PlanetSizeCategory GetPlanetSizeCategory(
+            float radiusInKilometers
+        ) {
+            if (radiusInKilometers < 10)
+            {
+                return PlanetSizeCategory.Small;
+            }
+
+            if (radiusInKilometers <= 20)
+            {
+                return PlanetSizeCategory.Medium;
+            }
+
+            if (radiusInKilometers <= 40)
+            {
+                return PlanetSizeCategory.Large;
+            }
+
+            return PlanetSizeCategory.ExtraLarge;
         }
 
         private static long IsPlanetOwnedBySingleFaction(
@@ -260,6 +475,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             }
 
             return allBases;
+        }
+
+        private enum PlanetSizeCategory
+        {
+            Small,
+            Medium,
+            Large,
+            ExtraLarge
         }
     }
 }

@@ -13,6 +13,12 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
 
         private GameStateStore _instance;
 
+        public GameStateAccessor(
+            GameStateStore instance = null
+        ) {
+            _instance = instance;
+        }
+
         public void AddBaseToPlanet(
             CaptureBaseData baseData
         ) {
@@ -85,16 +91,20 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
                 _instance.PointsPerFaction[factionId] = 0;
             }
 
-            if (_instance.PointsPerFaction[factionId] == configuration.PointsForFactionToWin)
+            var currentPoints = _instance.PointsPerFaction[factionId];
+            if (currentPoints >= configuration.PointsForFactionToWin)
             {
                 return;
             }
 
-            _instance.PointsPerFaction[factionId] += points;
-
-            if (_instance.PointsPerFaction[factionId] >= configuration.PointsForFactionToWin)
+            var remainingPoints = configuration.PointsForFactionToWin - currentPoints;
+            if (points >= remainingPoints)
             {
                 _instance.PointsPerFaction[factionId] = configuration.PointsForFactionToWin;
+            }
+            else
+            {
+                _instance.PointsPerFaction[factionId] = currentPoints + points;
             }
         }
 

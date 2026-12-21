@@ -89,5 +89,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider
         List<CthPlayer> GetPlayers(
             Func<IMyPlayer, bool> collect
         );
+
+        List<CthPlayer> GetAdministrators();
+
+        List<CthPlanetInfo> GetPlanets();
     }
 }

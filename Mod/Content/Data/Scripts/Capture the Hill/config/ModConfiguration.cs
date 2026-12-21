@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using Sandbox.ModAPI;
 
@@ -8,8 +10,24 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
     {
         private static readonly string ConfigFileName = "CaptureTheHillConfig.xml";
         private static readonly object ConfigurationLock = new object();
+
+        private static readonly string[] ScoringSettingNames =
+        {
+            nameof(SmallPlanetPluralityPointsPerMinute),
+            nameof(SmallPlanetFullControlPointsPerMinute),
+            nameof(MediumPlanetPluralityPointsPerMinute),
+            nameof(MediumPlanetFullControlPointsPerMinute),
+            nameof(LargePlanetPluralityPointsPerMinute),
+            nameof(LargePlanetFullControlPointsPerMinute),
+            nameof(ExtraLargePlanetPluralityPointsPerMinute),
+            nameof(ExtraLargePlanetFullControlPointsPerMinute)
+        };
+
         private static ModConfiguration _instance;
         private static bool _isLoaded;
+
+        internal HashSet<string> MissingScoringSettings { get; private set; } =
+            new HashSet<string>(StringComparer.Ordinal);
 
         public int GroundBaseCaptureTimeInSeconds = 600;
         public int AtmosphereBaseCaptureTimeInSeconds = 600;
@@ -23,19 +41,16 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
         public int AtmosphereBaseDiscoveryRadius = 10000;
         public int SpaceBaseDiscoveryRadius = 15000;
 
-        // Not yet implemented
-        public bool CanCaptureFriendlyBases = false;
-
-        // Not yet implemented
-        public bool CanCaptureAlreadyClaimedBases = true;
-
-        // Not yet implemented
-        public bool CanCaptureBasesFromAlreadyCapturedPlanet = true;
-
         public int PointsForFactionToWin = 2500;
 
-        public int PointsForPlanetDominance = 1;
-        public int PointsPerOwnedPlanet = 5;
+        public int SmallPlanetPluralityPointsPerMinute = 1;
+        public int SmallPlanetFullControlPointsPerMinute = 5;
+        public int MediumPlanetPluralityPointsPerMinute = 2;
+        public int MediumPlanetFullControlPointsPerMinute = 10;
+        public int LargePlanetPluralityPointsPerMinute = 3;
+        public int LargePlanetFullControlPointsPerMinute = 15;
+        public int ExtraLargePlanetPluralityPointsPerMinute = 4;
+        public int ExtraLargePlanetFullControlPointsPerMinute = 20;
 
         public bool BroadcastBaseDiscoveryToFaction = true;
 
@@ -57,16 +72,19 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
             int groundBaseDiscoveryRadius = 10000,
             int atmosphereBaseDiscoveryRadius = 10000,
             int spaceBaseDiscoveryRadius = 15000,
-            bool canCaptureFriendlyBases = false,
-            bool canCaptureAlreadyClaimedBases = true,
-            bool canCaptureBasesFromAlreadyCapturedPlanet = true,
             int pointsForFactionToWin = 2500,
-            int pointsForPlanetDominance = 1,
-            int pointsPerOwnedPlanet = 5,
             bool broadcastBaseDiscoveryToFaction = true,
             int dominanceStrengthSmallGrid = 1,
             int dominanceStrengthLargeGrid = 2,
-            bool enableDebugLogging = false
+            bool enableDebugLogging = false,
+            int smallPlanetPluralityPointsPerMinute = 1,
+            int smallPlanetFullControlPointsPerMinute = 5,
+            int mediumPlanetPluralityPointsPerMinute = 2,
+            int mediumPlanetFullControlPointsPerMinute = 10,
+            int largePlanetPluralityPointsPerMinute = 3,
+            int largePlanetFullControlPointsPerMinute = 15,
+            int extraLargePlanetPluralityPointsPerMinute = 4,
+            int extraLargePlanetFullControlPointsPerMinute = 20
         ) {
             GroundBaseCaptureTimeInSeconds = groundBaseCaptureTimeInSeconds;
             AtmosphereBaseCaptureTimeInSeconds = atmosphereBaseCaptureTimeInSeconds;
@@ -77,12 +95,15 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
             GroundBaseDiscoveryRadius = groundBaseDiscoveryRadius;
             AtmosphereBaseDiscoveryRadius = atmosphereBaseDiscoveryRadius;
             SpaceBaseDiscoveryRadius = spaceBaseDiscoveryRadius;
-            CanCaptureFriendlyBases = canCaptureFriendlyBases;
-            CanCaptureAlreadyClaimedBases = canCaptureAlreadyClaimedBases;
-            CanCaptureBasesFromAlreadyCapturedPlanet = canCaptureBasesFromAlreadyCapturedPlanet;
             PointsForFactionToWin = pointsForFactionToWin;
-            PointsForPlanetDominance = pointsForPlanetDominance;
-            PointsPerOwnedPlanet = pointsPerOwnedPlanet;
+            SmallPlanetPluralityPointsPerMinute = smallPlanetPluralityPointsPerMinute;
+            SmallPlanetFullControlPointsPerMinute = smallPlanetFullControlPointsPerMinute;
+            MediumPlanetPluralityPointsPerMinute = mediumPlanetPluralityPointsPerMinute;
+            MediumPlanetFullControlPointsPerMinute = mediumPlanetFullControlPointsPerMinute;
+            LargePlanetPluralityPointsPerMinute = largePlanetPluralityPointsPerMinute;
+            LargePlanetFullControlPointsPerMinute = largePlanetFullControlPointsPerMinute;
+            ExtraLargePlanetPluralityPointsPerMinute = extraLargePlanetPluralityPointsPerMinute;
+            ExtraLargePlanetFullControlPointsPerMinute = extraLargePlanetFullControlPointsPerMinute;
             BroadcastBaseDiscoveryToFaction = broadcastBaseDiscoveryToFaction;
             DominanceStrengthSmallGrid = dominanceStrengthSmallGrid;
             DominanceStrengthLargeGrid = dominanceStrengthLargeGrid;
@@ -124,6 +145,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
                             {
                                 configuration = MyAPIGateway.Utilities.SerializeFromXML<ModConfiguration>(xml)
                                                 ?? new ModConfiguration();
+                                configuration.MissingScoringSettings = FindMissingScoringSettings(xml);
                                 CthLogger.Info("Mod configuration loaded successfully.");
                             }
                         }
@@ -140,6 +162,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
                 _instance = configuration;
                 _isLoaded = true;
             }
+        }
+
+        private static HashSet<string> FindMissingScoringSettings(
+            string xml
+        ) {
+            return new HashSet<string>(ScoringSettingNames.Where(name =>
+                    xml.IndexOf("<" + name + ">", StringComparison.Ordinal) < 0),
+                StringComparer.Ordinal);
         }
 
         public static bool TryGetLoaded(

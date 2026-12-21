@@ -180,5 +180,15 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider
             MyAPIGateway.Players.GetPlayers(myPlayers, collect);
             return CthPlayer.FromIMyPlayers(myPlayers);
         }
+
+        public List<CthPlayer> GetAdministrators() {
+            return GetPlayers(player => (int)player.PromoteLevel >= (int)MyPromoteLevel.Admin);
+        }
+
+        public List<CthPlanetInfo> GetPlanets() {
+            var planets = new HashSet<IMyEntity>();
+            MyAPIGateway.Entities.GetEntities(planets, entity => entity is MyPlanet);
+            return CthPlanetInfo.FromIMyEntities(new List<IMyEntity>(planets));
+        }
     }
 }

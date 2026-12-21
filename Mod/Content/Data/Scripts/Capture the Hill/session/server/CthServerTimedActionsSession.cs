@@ -11,6 +11,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
     public class CthServerTimedActionsSession : MySessionComponentBase
     {
         private uint _ticks;
+        private uint _managerInitializationRetryTicks;
 
         private readonly IGameStateAccessorProvider _gameStateAccessor = StaticApiProvider.GameStateAccessorProvider;
         private readonly IApiGatewayProvider _apiGatewayProvider = StaticApiProvider.ApiGatewayProvider;
@@ -25,14 +26,29 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
 
             if (_captureBaseCaptureManager == null)
             {
+                if (_managerInitializationRetryTicks > 0)
+                {
+                    _managerInitializationRetryTicks--;
+                    return;
+                }
+
                 ModConfiguration configuration;
                 if (!ModConfiguration.TryGetLoaded(out configuration))
                 {
                     return;
                 }
 
-                _captureBaseCaptureManager = new CaptureBaseCaptureManager(
-                    _apiGatewayProvider, _gameStateAccessor, configuration);
+                try
+                {
+                    _captureBaseCaptureManager = new CaptureBaseCaptureManager(
+                        _apiGatewayProvider, _gameStateAccessor, configuration);
+                }
+                catch (Exception ex)
+                {
+                    CthLogger.Error($"Error initializing capture base capture manager: {ex}");
+                    _managerInitializationRetryTicks = 60;
+                    return;
+                }
             }
 
             if (_ticks == 0)
