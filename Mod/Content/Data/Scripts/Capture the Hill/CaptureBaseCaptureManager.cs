@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.bonus;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.constants;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.faction;
@@ -45,6 +46,11 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                 _invalidScoringSettingWarnings[issue.Key] = issue.Value;
             }
 
+            foreach (var issue in new SpecialBaseSettings(configuration).Issues)
+            {
+                _invalidScoringSettingWarnings[issue.Key] = issue.Value;
+            }
+
             ValidateScoringSettings();
         }
 
@@ -52,6 +58,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             Dictionary<string, List<CaptureBaseData>> basesPerPlanet
         ) {
             var captureBases = GetAllBases(basesPerPlanet);
+            var bonuses = FactionBonuses.FromBases(basesPerPlanet);
 
             foreach (var cp in captureBases)
             {
@@ -70,6 +77,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                     {
                         cp.CaptureProgress = 0;
                         cp.LastNotifiedFaction = 0;
+                        cp.PendingProgressLoss = 0;
                     }
 
                     cp.PreviousDominatingFaction = 0;
@@ -79,6 +87,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                 // Base is already fully captured by the dominating faction
                 if (cp.CurrentOwningFaction == cp.CurrentDominatingFaction && cp.CaptureProgress == baseCaptureTime)
                 {
+                    cp.PendingProgressLoss = 0;
                     continue;
                 }
 
@@ -94,7 +103,12 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                         cp.LastNotifiedFaction = cp.CurrentOwningFaction;
                     }
 
-                    cp.CaptureProgress -= 1;
+                    // Progress is whole points; reduced losses accumulate until they add up to one.
+                    cp.PendingProgressLoss +=
+                        bonuses.GetFactor(cp.CurrentOwningFaction, SpecialBonusType.CaptureProgressLoss);
+                    var lostProgress = (int)Math.Floor(cp.PendingProgressLoss + 0.0001);
+                    cp.PendingProgressLoss -= lostProgress;
+                    cp.CaptureProgress = Math.Max(0, cp.CaptureProgress - lostProgress);
                     CthLogger.Debug(
                         $"{cp.BaseName} is being defended by faction {cp.CurrentOwningFaction}. Capture progress: {cp.CaptureProgress}/{baseCaptureTime}");
                     if (cp.CaptureProgress == 0)
@@ -106,6 +120,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                         cp.FightMode = CaptureBaseFightMode.Attacking;
                         cp.CurrentOwningFaction = 0;
                         cp.LastNotifiedFaction = 0;
+                        cp.PendingProgressLoss = 0;
                         CthLogger.Info($"{cp.BaseName} is now neutral");
                         continue;
                     }

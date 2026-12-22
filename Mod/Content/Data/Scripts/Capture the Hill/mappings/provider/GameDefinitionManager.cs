@@ -5,11 +5,11 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider
 {
     public sealed class GameDefinitionManager : IDefinitionManagerProvider
     {
-        public CthPrefabDefinition GetPrefabDefinition(string subTypeId)
-        {
+        public CthPrefabDefinition GetPrefabDefinition(
+            string subTypeId
+        ) {
             var prefabDefinition = MyDefinitionManager.Static.GetPrefabDefinition(subTypeId);
-            var cthPrefabDefinition = CthPrefabDefinition.FromMyPrefabDefinition(prefabDefinition);
-            return cthPrefabDefinition;
+            return prefabDefinition == null ? null : CthPrefabDefinition.FromMyPrefabDefinition(prefabDefinition);
         }
     }
 }

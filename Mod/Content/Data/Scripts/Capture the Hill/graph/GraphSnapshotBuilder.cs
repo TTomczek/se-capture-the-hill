@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.access;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.bonus;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
 using VRageMath;
 
@@ -103,6 +104,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.graph
                         X = positions[i].X,
                         Y = positions[i].Y,
                         Ownership = ownership,
+                        SpecialCategory = SpecialBaseCatalog.GetCategory(data.SpecialBase),
                         Capturable = ownership == GraphOwnership.OwnFaction ||
                                      CaptureAccessRules.Evaluate(factionId, data, basesPerPlanet, planetLinks) ==
                                      CaptureAccessDenial.None

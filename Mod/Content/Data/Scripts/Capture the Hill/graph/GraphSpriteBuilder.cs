@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.constants;
 using VRage.Game.GUI.TextPanel;
 using VRageMath;
 
@@ -133,10 +134,36 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.graph
                     sprites.Add(Sprite(RingSprite, position, new Vector2(radius * 3, radius * 3), foreground));
                 }
 
+                var icon = GetCategoryIcon(node.SpecialCategory);
+                if (icon != null)
+                {
+                    // Beside the node, so the node color keeps showing ownership and capturability.
+                    sprites.Add(Sprite(icon, position + new Vector2(radius * 1.6f, -radius * 1.2f),
+                        new Vector2(radius * 1.6f, radius * 1.6f), Color.White));
+                }
+
                 sprites.Add(Text(node.Label, position + new Vector2(0, radius * 1.3f), unit * 0.0025f, foreground));
             }
 
             return sprites;
+        }
+
+        public static string GetCategoryIcon(
+            SpecialBaseCategory category
+        ) {
+            switch (category)
+            {
+                case SpecialBaseCategory.Production:
+                    return "MyObjectBuilder_Component/Construction";
+                case SpecialBaseCategory.Science:
+                    return "MyObjectBuilder_Component/Computer";
+                case SpecialBaseCategory.Economical:
+                    return "MyObjectBuilder_PhysicalObject/SpaceCredit";
+                case SpecialBaseCategory.Military:
+                    return "MyObjectBuilder_AmmoMagazine/NATO_25x184mm";
+                default:
+                    return null;
+            }
         }
 
         private static void AddTitle(
@@ -180,6 +207,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.graph
             public float Y;
             public GraphOwnership Ownership;
             public bool Capturable;
+            public SpecialBaseCategory SpecialCategory;
         }
 
         private static List<Node> GetNodes(
@@ -200,7 +228,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.graph
                 .Select(b => new Node
                 {
                     Name = b.Name, Label = b.Label, X = b.X, Y = b.Y, Ownership = b.Ownership,
-                    Capturable = b.Capturable
+                    Capturable = b.Capturable, SpecialCategory = b.SpecialCategory
                 }).ToList();
         }
 

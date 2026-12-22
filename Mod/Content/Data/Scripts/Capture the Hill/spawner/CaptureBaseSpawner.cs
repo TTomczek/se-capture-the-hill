@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.bonus;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.constants;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
@@ -44,8 +45,10 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             }
 
             random = random ?? new Random();
-            var settings = new PlanetSizeSettings(configuration ?? new ModConfiguration());
-            foreach (var issue in settings.Issues)
+            configuration = configuration ?? new ModConfiguration();
+            var settings = new PlanetSizeSettings(configuration);
+            var specialSettings = new SpecialBaseSettings(configuration);
+            foreach (var issue in settings.Issues.Concat(specialSettings.Issues))
             {
                 CthLogger.Error($"Invalid capture base spawning setting {issue.Key}: {issue.Value}");
             }
@@ -62,8 +65,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
 
                 try
                 {
-                    SpawnBasesForPlanet(planetInfo, existingBases, settings, definitionManager, apiGateway,
-                        gameStateAccessor, random);
+                    SpawnBasesForPlanet(planetInfo, existingBases, settings, specialSettings, definitionManager,
+                        apiGateway, gameStateAccessor, random);
                 }
                 catch (Exception e)
                 {
@@ -76,6 +79,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             CthPlanetInfo planetInfo,
             List<CthEntity> existingBases,
             PlanetSizeSettings settings,
+            SpecialBaseSettings specialSettings,
             IDefinitionManagerProvider definitionManager,
             IApiGatewayProvider apiGateway,
             IGameStateAccessorProvider gameStateAccessor,
@@ -163,27 +167,29 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
                 var plannedBase = plannedBases[i];
                 var position = positions[i];
                 var prefabSubtypeId = GetPrefabSubtypeId(plannedBase.Type);
-                if (plannedBase.Type == CaptureBaseType.Ground)
+                var special = RollSpecialBase(specialSettings, plannedBase.Type, random);
+                var isGround = plannedBase.Type == CaptureBaseType.Ground;
+                if (isGround && planetInfo.GetClosestPointOnSurface == null)
                 {
-                    if (planetInfo.GetClosestPointOnSurface == null)
-                    {
-                        CthLogger.Error($"No surface information for {planetInfo.Name}, cannot place ground base.");
-                        continue;
-                    }
-
-                    position = PositionTools.AdjustPositionForGroundContact(planetInfo, prefabSubtypeId, position,
-                        definitionManager);
+                    CthLogger.Error($"No surface information for {planetInfo.Name}, cannot place ground base.");
+                    continue;
                 }
+
+                // Ground contact depends on the dimensions of the prefab that is actually spawned
+                Func<string, Vector3D> positionFor = subtypeId => isGround
+                    ? PositionTools.AdjustPositionForGroundContact(planetInfo, subtypeId, position, definitionManager)
+                    : position;
 
                 int index;
                 typeCounters.TryGetValue(plannedBase.Type, out index);
                 index++;
-                if (CreateCaptureBase(planetInfo.Name, plannedBase.Type, index, position, planetCenter,
-                        prefabSubtypeId, definitionManager, apiGateway, gameStateAccessor))
+                if (CreateCaptureBase(planetInfo.Name, plannedBase.Type, index, positionFor, planetCenter,
+                        prefabSubtypeId, special, definitionManager, apiGateway, gameStateAccessor))
                 {
                     typeCounters[plannedBase.Type] = index;
                     spawned++;
-                    CthLogger.Info($"Created {plannedBase.Type} base {index} for {planetInfo.Name}");
+                    CthLogger.Info(
+                        $"Created {plannedBase.Type} base {index} for {planetInfo.Name}{(special == null ? "" : $" ({special.Name})")}");
                 }
             }
 
@@ -218,31 +224,102 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             }
         }
 
+        private static SpecialBaseDefinition RollSpecialBase(
+            SpecialBaseSettings settings,
+            CaptureBaseType baseType,
+            Random random
+        ) {
+            var options = settings.GetOptions(baseType);
+            if (options.Count == 0 || random.NextDouble() * 100 >= settings.GetProbabilityPercent(baseType))
+            {
+                return null;
+            }
+
+            return options[random.Next(options.Count)];
+        }
+
         private static bool CreateCaptureBase(
+            string planetName,
+            CaptureBaseType baseType,
+            int index,
+            Func<string, Vector3D> positionFor,
+            Vector3D planetCenter,
+            string prefabSubtypeId,
+            SpecialBaseDefinition special,
+            IDefinitionManagerProvider manager,
+            IApiGatewayProvider apiGateway,
+            IGameStateAccessorProvider gameStateAccessor
+        ) {
+            var specialType = special == null ? SpecialBaseType.None : special.Type;
+            // The base keeps its special type even if only the default prefab can be spawned.
+            Func<string, Action, bool> spawn = (subtypeId, onFailure) =>
+            {
+                Vector3D position;
+                try
+                {
+                    // Also runs inside the game's spawn callback, so nothing may escape
+                    position = positionFor(subtypeId);
+                }
+                catch (Exception e)
+                {
+                    CthLogger.Error($"Failed to place {baseType} base {index} on {planetName}: {e}");
+                    return false;
+                }
+
+                if (string.IsNullOrEmpty(planetName) || position.IsZero() || !position.IsValid())
+                {
+                    CthLogger.Error($"Invalid parameters for creating capture base on [{planetName}] at {position}.");
+                    return false;
+                }
+
+                return TrySpawnPrefab(planetName, baseType, index, position, planetCenter, subtypeId, specialType,
+                    onFailure, manager, apiGateway, gameStateAccessor);
+            };
+            if (special == null)
+            {
+                return spawn(prefabSubtypeId, null);
+            }
+
+            Func<bool> spawnDefault = () =>
+            {
+                CthLogger.Warning(
+                    $"Could not spawn prefab {special.PrefabSubtypeId}, using default prefab {prefabSubtypeId}.");
+                return spawn(prefabSubtypeId, null);
+            };
+            return spawn(special.PrefabSubtypeId, () => spawnDefault()) || spawnDefault();
+        }
+
+        /// <param name="onNoGridSpawned">Called if the game reports the spawn as finished without any grid.</param>
+        private static bool TrySpawnPrefab(
             string planetName,
             CaptureBaseType baseType,
             int index,
             Vector3D position,
             Vector3D planetCenter,
             string prefabSubtypeId,
+            SpecialBaseType specialType,
+            Action onNoGridSpawned,
             IDefinitionManagerProvider manager,
             IApiGatewayProvider apiGateway,
             IGameStateAccessorProvider gameStateAccessor
         ) {
-            if (string.IsNullOrEmpty(planetName) || position.IsZero() || !position.IsValid())
-            {
-                CthLogger.Error($"Invalid parameters for creating capture base on [{planetName}] at {position}.");
-                return false;
-            }
-
             try
             {
                 var captureBasePrefab = manager.GetPrefabDefinition(prefabSubtypeId);
                 if (captureBasePrefab == null || captureBasePrefab.CubeGrids == null ||
                     captureBasePrefab.CubeGrids.Count == 0)
                 {
-                    CthLogger.Error(
-                        $"Could not find prefab definition for {prefabSubtypeId}, cannot create capture base.");
+                    var message = $"Could not find prefab definition for {prefabSubtypeId}.";
+                    if (onNoGridSpawned != null)
+                    {
+                        // Recoverable: the caller falls back to the default prefab
+                        CthLogger.Warning(message);
+                    }
+                    else
+                    {
+                        CthLogger.Error($"{message} Cannot create capture base.");
+                    }
+
                     return false;
                 }
 
@@ -253,7 +330,17 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
                     prefabSubtypeId,
                     position,
                     orientation,
-                    () => { HandleBaseSpawned(planetName, baseType, index, position, spawnedGrids, gameStateAccessor); }
+                    () =>
+                    {
+                        if (spawnedGrids.Count == 0 && onNoGridSpawned != null)
+                        {
+                            onNoGridSpawned();
+                            return;
+                        }
+
+                        HandleBaseSpawned(planetName, baseType, index, position, specialType, spawnedGrids,
+                            gameStateAccessor);
+                    }
                 );
                 return true;
             }
@@ -269,13 +356,16 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             CaptureBaseType baseType,
             int index,
             Vector3D position,
+            SpecialBaseType specialType,
             List<CthCubeGrid> spawnedGrids,
             IGameStateAccessorProvider gameStateAccessor
         ) {
+            var special = SpecialBaseCatalog.Find(specialType);
+            var specialSuffix = special == null ? "" : $": {special.Name}";
             foreach (var spawnedGrid in spawnedGrids)
             {
                 spawnedGrid.SetName($"{planetName}-capture-base-{baseType}-{index}");
-                spawnedGrid.SetDisplayName($"{planetName} Capture Base ({baseType} {index})");
+                spawnedGrid.SetDisplayName($"{planetName} Capture Base ({baseType} {index}{specialSuffix})");
 
                 var baseData = new CaptureBaseData(
                     planetName,
@@ -284,7 +374,12 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
                     spawnedGrid.DisplayName,
                     baseType,
                     position
-                );
+                )
+                {
+                    PlanetName = planetName,
+
+                    SpecialBase = specialType
+                };
                 gameStateAccessor.AddBaseToPlanet(baseData);
 
                 spawnedGrid.SetDestructibleBlocks(false);

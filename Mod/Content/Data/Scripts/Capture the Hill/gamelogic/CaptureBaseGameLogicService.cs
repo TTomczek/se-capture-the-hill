@@ -350,6 +350,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.gamelogic
                 _captureBaseData.CaptureProgress = _requiredCaptureTime;
             }
 
+            _captureBaseData.PendingProgressLoss = 0;
+
             _captureBaseData.PreviousDominatingFaction = 0;
             _logger?.Info(
                 $"Faction {blockedFactionId} lost capture access to {_captureBaseData.BaseName} ({denial}), capture progress reset.");

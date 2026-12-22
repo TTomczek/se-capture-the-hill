@@ -104,6 +104,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.graph
         [ProtoMember(6)] public float Y;
         [ProtoMember(7)] public GraphOwnership Ownership;
         [ProtoMember(8)] public bool Capturable;
+        [ProtoMember(9)] public SpecialBaseCategory SpecialCategory;
 
         public GraphLayer GraphLayer => (GraphLayer)Layer;
     }

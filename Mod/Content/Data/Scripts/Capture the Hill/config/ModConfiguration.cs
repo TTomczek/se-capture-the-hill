@@ -65,6 +65,16 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
         public PlanetCategoryConfiguration ExtraLargePlanet =
             PlanetCategoryConfiguration.CreateDefault(PlanetSizeCategory.ExtraLarge);
 
+        // Text so that an invalid value can be reported instead of failing the whole configuration load.
+        public string GroundSpecialBaseProbabilityPercent = "30";
+        public string AtmosphereSpecialBaseProbabilityPercent = "30";
+        public string SpaceSpecialBaseProbabilityPercent = "30";
+
+        // Names of the special bases that may spawn; all specials of the type if not set.
+        public List<string> GroundSpecialBases;
+        public List<string> AtmosphereSpecialBases;
+        public List<string> SpaceSpecialBases;
+
         public bool BroadcastBaseDiscoveryToFaction = true;
 
         public int DominanceStrengthSmallGrid = 1;

@@ -19,7 +19,7 @@ ID|Status
 0009|Implemented
 0010|Implemented
 0011|Implemented
-0012|Not implemented
+0012|Implemented
 0013|Not implemented
 0014|Not implemented
 
@@ -147,3 +147,5 @@ This section contains ideas for future requirements that are not yet implemented
   * dynamic events like solar flares, asteroid showers, etc. that affect gameplay.
   * economics buying/selling ships, resources, ammo, intel etc.
 * An activity feed lcd script that shows the latest events in the game mode, like base captures, faction wins, etc.
+* Lcd Script and command to show the current capture progress of bases.
+* LCD script and command to show curent active bonuses of special bases and their effects.

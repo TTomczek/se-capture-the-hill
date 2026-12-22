@@ -190,3 +190,35 @@ Use this catalog to verify integration and player-visible behavior that requires
 2. Wait for the panel to refresh.
 
 **Expected result:** The faction-owned grid with no discoveries shows `No discovered bases`. The grid without a faction shows `Join a faction` instead of a graph.
+
+## Special capture bases
+
+### 17. Special bases spawn and are marked on the LCD
+
+**Preconditions:** Fresh world; set all three `...SpecialBaseProbabilityPercent` values to `100`.
+
+**Steps:**
+1. Start the server, inspect spawned bases and the server log.
+2. Discover some bases and open the connection-graph LCD.
+
+**Expected result:** Every base is special (name in its display name). Without special prefab assets the default prefab is used and a warning is logged. The LCD shows a category icon beside each discovered special node; node colors are unchanged.
+
+### 18. Special base bonuses apply and are removed
+
+**Preconditions:** Faction A owns blocks of each affected kind: ship drill, refinery (also one with yield modules), hydrogen engine, wind turbine, solar panel, atmospheric, hydrogen and ion thrusters.
+
+**Steps:**
+1. Record ore gained, refined output, power output and thruster consumption.
+2. Capture the matching special base, wait at least 5 seconds and measure again, both on the server and on a client.
+3. Lose the base, wait and measure again.
+4. Restart the server while owning the base and measure again.
+
+**Expected result:** Each value changes by the catalog percentage for Faction A only, stacks additively with several bases, returns to the original after loss and does not compound after a restart.
+
+### 19. Planetary Defense Station slows progress loss
+
+**Steps:**
+1. Own a Planetary Defense Station and let an enemy attack another owned base.
+2. Time how long it takes to become neutral and compare with no station.
+
+**Expected result:** Progress is lost 10% slower.

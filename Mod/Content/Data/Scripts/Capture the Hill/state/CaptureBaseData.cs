@@ -21,6 +21,10 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
         [ProtoMember(13)] public double PositionX;
         [ProtoMember(14)] public double PositionY;
         [ProtoMember(15)] public double PositionZ;
+        [ProtoMember(16)] public SpecialBaseType SpecialBase;
+
+        // Fraction of a capture progress point not yet deducted because of defense bonuses (requirement 0012).
+        [ProtoMember(17)] public double PendingProgressLoss;
 
         public Vector3D Position => new Vector3D(PositionX, PositionY, PositionZ);
 
