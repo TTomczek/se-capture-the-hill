@@ -67,14 +67,42 @@ namespace CaptureTheHillTest.Capture_the_Hill
         }
 
         /// <summary>
-        /// A base of a different type than an owned base is adjacent regardless of distance.
+        /// Neighboring available base types are adjacent regardless of distance.
         /// </summary>
         [TestMethod]
-        public void Evaluate_WhenTargetTypeDiffersFromOwnedBase_AllowsAtAnyDistance() {
+        public void Evaluate_WhenTargetTypeIsNeighboringAvailableLayer_AllowsAtAnyDistance() {
             var owned = MakeBase("A", "g1", CaptureBaseType.Ground, 0, Faction);
             var atmo = MakeBase("A", "a1", CaptureBaseType.Atmosphere, 1000000);
 
             Assert.AreEqual(CaptureAccessDenial.None, Evaluate(atmo, Planets(owned, atmo)));
+        }
+
+        /// <summary>
+        /// A present Atmosphere layer blocks direct capture access between Ground and Space bases.
+        /// </summary>
+        [TestMethod]
+        public void Evaluate_WhenIntermediateBaseTypeExists_DeniesNonNeighboringLayer() {
+            var ownedGround = MakeBase("A", "g1", CaptureBaseType.Ground, 0, Faction);
+            var atmosphere = MakeBase("A", "a1", CaptureBaseType.Atmosphere, 1000000);
+            var space = MakeBase("A", "s1", CaptureBaseType.Space, 2000000);
+            var bases = Planets(ownedGround, atmosphere, space);
+
+            Assert.AreEqual(CaptureAccessDenial.None, Evaluate(atmosphere, bases));
+            Assert.AreEqual(CaptureAccessDenial.NoAdjacentBase, Evaluate(space, bases));
+
+            var ownedAtmosphere = MakeBase("A", "a1", CaptureBaseType.Atmosphere, 1000000, Faction);
+            Assert.AreEqual(CaptureAccessDenial.None, Evaluate(space, Planets(ownedGround, ownedAtmosphere, space)));
+        }
+
+        /// <summary>
+        /// When an intermediate base type is absent, the remaining types become neighbors.
+        /// </summary>
+        [TestMethod]
+        public void Evaluate_WhenIntermediateBaseTypeIsAbsent_AllowsAdjacentAvailableLayer() {
+            var ownedGround = MakeBase("A", "g1", CaptureBaseType.Ground, 0, Faction);
+            var space = MakeBase("A", "s1", CaptureBaseType.Space, 2000000);
+
+            Assert.AreEqual(CaptureAccessDenial.None, Evaluate(space, Planets(ownedGround, space)));
         }
 
         /// <summary>

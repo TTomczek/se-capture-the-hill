@@ -100,10 +100,28 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.access
 
             if (owned.CaptureBaseType != target.CaptureBaseType)
             {
-                return true;
+                return AreAdjacentTypes(owned.CaptureBaseType, target.CaptureBaseType, basesOnPlanet);
             }
 
             return IsAmongNearestSameType(owned, target, basesOnPlanet);
+        }
+
+        private static bool AreAdjacentTypes(
+            CaptureBaseType first,
+            CaptureBaseType second,
+            List<CaptureBaseData> basesOnPlanet
+        ) {
+            var availableTypes = new[]
+                {
+                    CaptureBaseType.Space,
+                    CaptureBaseType.Atmosphere,
+                    CaptureBaseType.Ground
+                }
+                .Where(type => basesOnPlanet.Any(b => b.CaptureBaseType == type))
+                .ToList();
+            var firstIndex = availableTypes.IndexOf(first);
+            var secondIndex = availableTypes.IndexOf(second);
+            return firstIndex >= 0 && secondIndex >= 0 && Math.Abs(firstIndex - secondIndex) == 1;
         }
 
         /// <summary>
