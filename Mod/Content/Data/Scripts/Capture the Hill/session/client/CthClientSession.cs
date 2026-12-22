@@ -1,6 +1,8 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.commands;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.graph;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.lcd;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging;
@@ -19,16 +21,18 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
         private readonly ClientMessageHandler _clientMessageHandler = new ClientMessageHandler(
             StaticApiProvider.ApiGatewayProvider, new List<IMessageHandler>
             {
-                new ShowMessageToPlayerHandler()
+                new ShowMessageToPlayerHandler(),
+                new ShowGraphSnapshotHandler(CthGraphClient.Cache)
             });
+
+        private readonly GraphTerminalActions _graphActions = new GraphTerminalActions();
 
         private readonly List<IChatCommand> _chatCommands = new List<IChatCommand>
         {
             new LeaderboardCommand()
         };
 
-        public override void LoadData()
-        {
+        public override void LoadData() {
             _isClient = !_apiGatewayProvider.IsDedicated();
             CthLogger.Info($"Client session LoadData, isClient: {_isClient}");
 
@@ -43,18 +47,17 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
                 _clientMessageHandler.HandleMessage);
 
             _apiGatewayProvider.MessageEnteredSender += HandleChatCommand;
+            _graphActions.Register();
             CthLogger.Info("Capture the Hill Client Session started. isClient: " + _isClient);
         }
 
-        public override void BeforeStart()
-        {
+        public override void BeforeStart() {
             var welcomeMessage =
                 "\nWelcome to Capture the Hill!\nJoin or create faction and explore some planets to start!\nHappy hunting, Space Engineer!\nFor a list of commands, type /cth help";
             _apiGatewayProvider.ShowMessage("CTH", welcomeMessage);
         }
 
-        protected override void UnloadData()
-        {
+        protected override void UnloadData() {
             if (!_isClient)
             {
                 return;
@@ -63,10 +66,16 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
             _apiGatewayProvider.UnregisterSecureMessageHandler(NetworkChannels.ServerToClient,
                 _clientMessageHandler.HandleMessage);
             _apiGatewayProvider.MessageEnteredSender -= HandleChatCommand;
+            _graphActions.Unregister();
+            CthGraphClient.Cache.Clear();
+            CthGraphClient.PanelStates.Clear();
         }
 
-        private void HandleChatCommand(ulong sender, string messageText, ref bool sendToOthers)
-        {
+        private void HandleChatCommand(
+            ulong sender,
+            string messageText,
+            ref bool sendToOthers
+        ) {
             if (string.IsNullOrWhiteSpace(messageText))
             {
                 return;

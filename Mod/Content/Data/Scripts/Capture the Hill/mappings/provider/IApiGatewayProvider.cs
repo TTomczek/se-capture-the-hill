@@ -70,6 +70,14 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider
             byte[] data
         );
 
+        byte[] SerializeToBinary<T>(
+            T value
+        );
+
+        long TryGetIdentityId(
+            ulong steamId
+        );
+
         bool IsDedicated();
 
         void RegisterSecureMessageHandler(

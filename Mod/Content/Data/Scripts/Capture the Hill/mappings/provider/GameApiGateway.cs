@@ -149,6 +149,18 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider
             return MyAPIGateway.Utilities.SerializeFromBinary<T>(data);
         }
 
+        public byte[] SerializeToBinary<T>(
+            T value
+        ) {
+            return MyAPIGateway.Utilities.SerializeToBinary(value);
+        }
+
+        public long TryGetIdentityId(
+            ulong steamId
+        ) {
+            return MyAPIGateway.Players.TryGetIdentityId(steamId);
+        }
+
         public bool IsDedicated() {
             return MyAPIGateway.Utilities.IsDedicated;
         }

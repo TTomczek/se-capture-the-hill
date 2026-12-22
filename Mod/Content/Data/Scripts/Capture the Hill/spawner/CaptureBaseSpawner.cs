@@ -14,7 +14,10 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
 {
     public static class CaptureBaseSpawner
     {
-        private const double MinimumAtmosphereThicknessForBases = 2000;
+        public const double MinimumAtmosphereThicknessForBases = 2000;
+
+        /// <summary>Nominal height of atmosphere bases as a fraction of the atmosphere thickness (requirement 0002).</summary>
+        public const double NominalAtmosphereBaseFraction = 0.6;
 
         private sealed class PlannedBase
         {

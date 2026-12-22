@@ -103,6 +103,33 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.access
                 return true;
             }
 
+            return IsAmongNearestSameType(owned, target, basesOnPlanet);
+        }
+
+        /// <summary>
+        /// True if the two same-type bases of one planet are linked in the adjacency graph: either one is among
+        /// the closest bases of that type to the other (requirement 0010).
+        /// </summary>
+        public static bool AreSameTypeNeighbors(
+            CaptureBaseData first,
+            CaptureBaseData second,
+            List<CaptureBaseData> basesOnPlanet
+        ) {
+            if (first == null || second == null || first.CaptureBaseType != second.CaptureBaseType ||
+                first.BaseName == second.BaseName)
+            {
+                return false;
+            }
+
+            return IsAmongNearestSameType(first, second, basesOnPlanet) ||
+                   IsAmongNearestSameType(second, first, basesOnPlanet);
+        }
+
+        private static bool IsAmongNearestSameType(
+            CaptureBaseData owned,
+            CaptureBaseData target,
+            List<CaptureBaseData> basesOnPlanet
+        ) {
             var distances = basesOnPlanet
                 .Where(b => b.CaptureBaseType == owned.CaptureBaseType &&
                             !ReferenceEquals(b, owned) && b.BaseName != owned.BaseName)

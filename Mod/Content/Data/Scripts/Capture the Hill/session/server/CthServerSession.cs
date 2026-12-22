@@ -62,7 +62,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
         ) {
             _serverMessageHandler = new ServerMessageHandler(apiGatewayProvider, new List<IMessageHandler>
             {
-                new GetLeaderboardRequestHandler(apiGatewayProvider, gameStateAccessor, configuration)
+                new GetLeaderboardRequestHandler(apiGatewayProvider, gameStateAccessor, configuration),
+                new GetGraphSnapshotRequestHandler(apiGatewayProvider, gameStateAccessor, configuration,
+                    new GraphGeometryProvider(apiGatewayProvider))
             });
         }
 

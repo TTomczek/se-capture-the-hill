@@ -4,6 +4,8 @@
     {
         ShowMessageToPlayer,
         ShowNotificationToPlayer,
-        GetLeaderboardRequest
+        GetLeaderboardRequest,
+        GetGraphSnapshotRequest,
+        ShowGraphSnapshot
     }
 }
