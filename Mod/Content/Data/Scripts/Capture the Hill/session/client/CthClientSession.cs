@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.bonus;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.commands;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.graph;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.lcd;
@@ -9,6 +10,7 @@ using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.client;
 using VRage.Game;
 using VRage.Game.Components;
+using MyAPIGateway = Sandbox.ModAPI.MyAPIGateway;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
 {
@@ -22,14 +24,17 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
             StaticApiProvider.ApiGatewayProvider, new List<IMessageHandler>
             {
                 new ShowMessageToPlayerHandler(),
-                new ShowGraphSnapshotHandler(CthGraphClient.Cache)
+                new ShowGraphSnapshotHandler(CthGraphClient.Cache),
+                new ShowBonusReportHandler(CthBonusClient.Cache,
+                    () => MyAPIGateway.Session.GameplayFrameCounter)
             });
 
         private readonly GraphTerminalActions _graphActions = new GraphTerminalActions();
 
         private readonly List<IChatCommand> _chatCommands = new List<IChatCommand>
         {
-            new LeaderboardCommand()
+            new LeaderboardCommand(),
+            new BonusesCommand()
         };
 
         public override void LoadData() {
@@ -69,6 +74,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
             _graphActions.Unregister();
             CthGraphClient.Cache.Clear();
             CthGraphClient.PanelStates.Clear();
+            CthBonusClient.Cache.Clear();
         }
 
         private void HandleChatCommand(

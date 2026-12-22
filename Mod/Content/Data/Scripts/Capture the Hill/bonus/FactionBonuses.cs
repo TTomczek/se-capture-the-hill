@@ -77,17 +77,16 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.bonus
             SpecialBonusType type
         ) {
             var bonus = Get(factionId, type);
-            switch (type)
-            {
-                case SpecialBonusType.TradePrices:
-                case SpecialBonusType.CaptureProgressLoss:
-                case SpecialBonusType.AtmosphericAndHydrogenThrusterConsumption:
-                case SpecialBonusType.IonThrusterConsumption:
-                    // Never 0, a composed value could not be restored from it
-                    return (float)Math.Max(MinimumFactor, 1 - bonus);
-                default:
-                    return (float)(1 + bonus);
-            }
+            // Never 0, a composed value could not be restored from it
+            return IsReduction(type) ? (float)Math.Max(MinimumFactor, 1 - bonus) : (float)(1 + bonus);
+        }
+
+        public static bool IsReduction(
+            SpecialBonusType type
+        ) {
+            return type == SpecialBonusType.TradePrices || type == SpecialBonusType.CaptureProgressLoss ||
+                   type == SpecialBonusType.AtmosphericAndHydrogenThrusterConsumption ||
+                   type == SpecialBonusType.IonThrusterConsumption;
         }
 
         public bool HasBlockBonus() {

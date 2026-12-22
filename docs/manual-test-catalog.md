@@ -222,3 +222,18 @@ Use this catalog to verify integration and player-visible behavior that requires
 2. Time how long it takes to become neutral and compare with no station.
 
 **Expected result:** Progress is lost 10% slower.
+
+## Base bonus LCD and chat command
+
+### 20. Bonus LCD and `/cth bonuses` show the faction's bonuses
+
+**Preconditions:** A dedicated server; Faction A owns several special bases, including two with the same effect. An LCD panel is on a Faction A grid and another on a grid whose owner has no faction.
+
+**Steps:**
+1. Select `Capture the Hill: Base Bonuses` on both panels and enter `/cth bonuses`.
+2. Capture or lose a special base and wait up to 10 seconds.
+3. Use a small panel so that the rows do not fit.
+4. Lose all special bases, then enter `/cth bonuses` without a faction.
+
+**Expected result:** LCD and private chat reply list each base with its signed effect and the totals. The LCD updates within 10 seconds and scrolls one row per second, bouncing at each end, only when rows overflow. Factionless cases show `Join a faction`; no bonuses shows `No active bonuses`. A viewer from another faction sees the same bonuses on the panel.
+

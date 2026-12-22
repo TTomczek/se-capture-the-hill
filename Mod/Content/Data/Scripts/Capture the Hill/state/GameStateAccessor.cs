@@ -13,6 +13,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
 
         private GameStateStore _instance;
 
+        public bool HasLoadFailed { get; private set; }
+
         public GameStateAccessor(
             GameStateStore instance = null
         ) {
@@ -215,6 +217,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
 
         public void LoadState() {
             CthLogger.Info("Loading game state...");
+            HasLoadFailed = false;
             try
             {
                 if (MyAPIGateway.Utilities.FileExistsInWorldStorage(SaveFileName, typeof(GameStateStore)))
@@ -229,6 +232,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
                             CthLogger.Warning(
                                 $"Failed to load game state from {SaveFileName}, initializing new state.");
                             _instance = new GameStateStore();
+                            HasLoadFailed = true;
                         }
                         else
                         {
@@ -245,6 +249,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             catch (Exception e)
             {
                 _instance = new GameStateStore();
+                HasLoadFailed = true;
                 CthLogger.Error($"Error loading game state: {e.Message}");
                 CthLogger.Error(e.StackTrace);
             }

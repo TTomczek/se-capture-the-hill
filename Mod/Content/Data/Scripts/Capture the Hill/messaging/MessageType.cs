@@ -6,6 +6,9 @@
         ShowNotificationToPlayer,
         GetLeaderboardRequest,
         GetGraphSnapshotRequest,
-        ShowGraphSnapshot
+        ShowGraphSnapshot,
+        GetBonusReportRequest,
+        ShowBonusReport,
+        GetBonusesRequest
     }
 }

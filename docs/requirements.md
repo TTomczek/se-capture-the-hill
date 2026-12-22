@@ -22,6 +22,7 @@ ID|Status
 0012|Implemented
 0013|Not implemented
 0014|Not implemented
+0015|Implemented
 
 ## Requirements descriptions
 This section contains the detailed descriptions of the requirements for the mod. Each requirement has a unique ID, a summary and a date of creation followed by the description.
@@ -135,6 +136,12 @@ This section contains the detailed descriptions of the requirements for the mod.
     If the faction list exceeds the available height below the divider, scroll the faction rows down one row per second, reversing direction at each end. If the list fits, do not scroll.
     When no round is active, show "No active round" and no faction list. During an active round with no factions qualifying for the list, show "No faction scores yet" below the divider.
 
+#### 0015, Capture-base bonus LCD script and chat command, 2026-12-22
+
+    The mod provides an LCD script showing the current effective special capture-base bonuses for the faction owning the LCD's grid. Everyone who can see the panel sees these bonuses. If the saved game state could not be loaded, bonuses are unavailable until the next restart. The LCD script fetches freshly calculated bonuses every 10 seconds and displays each active special capture base with its effect, along with the faction's aggregated effective total for each effect. Express each base contribution and faction total as a signed effect percentage.
+    If the faction has no active bonuses, show "No active bonuses". If the LCD's grid has no faction owner, show "Join a faction". If the current bonus data cannot be obtained, report that the bonuses are unavailable rather than showing "No active bonuses".
+    If the displayed rows exceed the available LCD height, scroll the rows down one row per second, reversing direction at each end; if they fit, do not scroll. Use the scrolling behavior defined for the leaderboard LCD script in requirement 0014.
+    The mod provides a "/cth bonuses" chat command that privately replies to the issuing player with the same per-base effects and aggregated effective totals for the player's faction. If the player has no faction, privately tell them to join a faction. If the faction has no active bonuses, show "No active bonuses"; if current bonus data cannot be obtained, report that the bonuses are unavailable rather than showing "No active bonuses".
 
 ## Ideas
 This section contains ideas for future requirements that are not yet implemented or fully specified.
@@ -148,4 +155,3 @@ This section contains ideas for future requirements that are not yet implemented
   * economics buying/selling ships, resources, ammo, intel etc.
 * An activity feed lcd script that shows the latest events in the game mode, like base captures, faction wins, etc.
 * Lcd Script and command to show the current capture progress of bases.
-* LCD script and command to show curent active bonuses of special bases and their effects.

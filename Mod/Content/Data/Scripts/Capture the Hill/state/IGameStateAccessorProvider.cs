@@ -54,6 +54,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             long factionId
         );
 
+        /// <summary>True if the saved state could not be read and was replaced by an empty one.</summary>
+        bool HasLoadFailed { get; }
+
         void SaveState();
         void LoadState();
     }
