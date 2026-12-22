@@ -23,6 +23,7 @@ ID|Status
 0013|Not implemented
 0014|Not implemented
 0015|Implemented
+0016|Implemented
 
 ## Requirements descriptions
 This section contains the detailed descriptions of the requirements for the mod. Each requirement has a unique ID, a summary and a date of creation followed by the description.
@@ -142,6 +143,14 @@ This section contains the detailed descriptions of the requirements for the mod.
     If the faction has no active bonuses, show "No active bonuses". If the LCD's grid has no faction owner, show "Join a faction". If the current bonus data cannot be obtained, report that the bonuses are unavailable rather than showing "No active bonuses".
     If the displayed rows exceed the available LCD height, scroll the rows down one row per second, reversing direction at each end; if they fit, do not scroll. Use the scrolling behavior defined for the leaderboard LCD script in requirement 0014.
     The mod provides a "/cth bonuses" chat command that privately replies to the issuing player with the same per-base effects and aggregated effective totals for the player's faction. If the player has no faction, privately tell them to join a faction. If the faction has no active bonuses, show "No active bonuses"; if current bonus data cannot be obtained, report that the bonuses are unavailable rather than showing "No active bonuses".
+
+#### 0016, Capture progress LCD script and chat command, 2026-12-22
+
+    The mod provides a "Capture Progress" LCD script for the faction owning the LCD's grid and a "/cth bases" chat command for the issuing player's faction. Both show capture bases discovered and shared with the relevant faction. The LCD refreshes its values every 10 seconds. The chat command privately replies with live values for all known bases in a single message.
+    For each base, show "Defend" if it is owned by the relevant faction and "Attack" otherwise, regardless of which faction is currently capturing it. Show the base's current capture-meter value as a percentage of its configured capture time, including while that value is decreasing, to one decimal place. If that value is 0.0%, show "Not captured" instead.
+    A faction's known bases are those discovered by the grid owner or issuing player, plus those discovered by faction members if discovery broadcasting to the faction is enabled (requirement 0003). Everyone who can see the LCD panel may view its content.
+    List bases owned by the relevant faction first, then sort bases alphabetically by name within the owned and other-base groups. If the relevant grid or player has no faction, show "Join a faction". If the faction has no known bases, show "No known bases".
+    If the displayed base rows exceed the available LCD height, scroll the rows down one row per second, reversing direction at each end; if they fit, do not scroll. Use the scrolling behavior defined for the leaderboard LCD script in requirement 0014.
 
 ## Ideas
 This section contains ideas for future requirements that are not yet implemented or fully specified.

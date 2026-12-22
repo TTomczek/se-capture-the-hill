@@ -8,6 +8,7 @@ using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.client;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.progress;
 using VRage.Game;
 using VRage.Game.Components;
 using MyAPIGateway = Sandbox.ModAPI.MyAPIGateway;
@@ -25,8 +26,10 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
             {
                 new ShowMessageToPlayerHandler(),
                 new ShowGraphSnapshotHandler(CthGraphClient.Cache),
-                new ShowBonusReportHandler(CthBonusClient.Cache,
-                    () => MyAPIGateway.Session.GameplayFrameCounter)
+                new ShowOwnerReportHandler<BonusReport>(MessageType.ShowBonusReport, CthBonusClient.Cache,
+                    () => MyAPIGateway.Session.GameplayFrameCounter),
+                new ShowOwnerReportHandler<CaptureProgressReport>(MessageType.ShowCaptureProgressReport,
+                    CthCaptureProgressClient.Cache, () => MyAPIGateway.Session.GameplayFrameCounter)
             });
 
         private readonly GraphTerminalActions _graphActions = new GraphTerminalActions();
@@ -34,7 +37,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
         private readonly List<IChatCommand> _chatCommands = new List<IChatCommand>
         {
             new LeaderboardCommand(),
-            new BonusesCommand()
+            new BonusesCommand(),
+            new BasesCommand()
         };
 
         public override void LoadData() {
@@ -75,6 +79,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
             CthGraphClient.Cache.Clear();
             CthGraphClient.PanelStates.Clear();
             CthBonusClient.Cache.Clear();
+            CthCaptureProgressClient.Cache.Clear();
         }
 
         private void HandleChatCommand(

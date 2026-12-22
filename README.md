@@ -7,6 +7,8 @@ Some capture bases are special and grant their owning faction a bonus. Bonuses s
 
 Your faction's active bonuses are shown by the `/cth bonuses` chat command and the LCD script `Capture the Hill: Base Bonuses` (refreshed every 10 seconds).
 
+The capture progress of the bases your faction has discovered is shown by the `/cth bases` chat command and the LCD script `Capture the Hill: Capture Progress` (refreshed every 10 seconds).
+
 | Name | Base type | Bonus | Prefab subtype id |
 |---|---|---|---|
 | Geothermal Power Plant | Ground | +5% hydrogen engine output | `cth-capture-base-ground-geothermal-power-plant` |

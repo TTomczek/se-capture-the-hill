@@ -9,6 +9,9 @@
         ShowGraphSnapshot,
         GetBonusReportRequest,
         ShowBonusReport,
-        GetBonusesRequest
+        GetBonusesRequest,
+        GetCaptureProgressReportRequest,
+        ShowCaptureProgressReport,
+        GetCaptureProgressRequest
     }
 }

@@ -237,3 +237,17 @@ Use this catalog to verify integration and player-visible behavior that requires
 
 **Expected result:** LCD and private chat reply list each base with its signed effect and the totals. The LCD updates within 10 seconds and scrolls one row per second, bouncing at each end, only when rows overflow. Factionless cases show `Join a faction`; no bonuses shows `No active bonuses`. A viewer from another faction sees the same bonuses on the panel.
 
+## Capture progress LCD and chat command
+
+### 21. Capture Progress LCD and `/cth bases` show the known bases
+
+**Preconditions:** A dedicated server; Faction A has discovered several bases, owns at least one and has not discovered another. An LCD panel is on a Faction A grid and another on a grid whose owner has no faction.
+
+**Steps:**
+1. Select `Capture the Hill: Capture Progress` on both panels and enter `/cth bases`.
+2. Let a Faction B ship attack an owned base and compare the LCD and chat values over time.
+3. Use a small panel so that the rows do not fit.
+4. Enter `/cth bases` without a faction, then in a faction that has discovered no base.
+
+**Expected result:** Only discovered bases are listed, owned ones first with `Defend`, others with `Attack`, each with its meter to one decimal or `Not captured` at 0.0%. The LCD updates within 10 seconds and scrolls one row per second, bouncing at each end, only when rows overflow; the chat reply is a single private message with current values. The last cases show `Join a faction` and `No known bases`.
+
