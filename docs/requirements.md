@@ -139,10 +139,11 @@ This section contains the detailed descriptions of the requirements for the mod.
 ## Ideas
 This section contains ideas for future requirements that are not yet implemented or fully specified.
 
-* Repsect faction standings. Factions not at war can't capture each other's bases. Factions at war can capture each other's bases.
+* Respect faction standings. Factions not at war can't capture each other's bases. Factions at war can capture each other's bases.
 * Different round modes like:
-  * Ther faction with most bases at the end of the round wins. Round is time limited.
+  * The faction with most bases at the end of the round wins. Round is time limited.
   * The faction with the most points at the end of the round wins. Round is time limited.
   * The first faction to capture the plurality of bases wins. A base can only be captured once per round.
   * dynamic events like solar flares, asteroid showers, etc. that affect gameplay.
   * economics buying/selling ships, resources, ammo, intel etc.
+* An activity feed lcd script that shows the latest events in the game mode, like base captures, faction wins, etc.
