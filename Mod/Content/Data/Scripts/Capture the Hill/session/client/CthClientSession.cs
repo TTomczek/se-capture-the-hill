@@ -6,6 +6,7 @@ using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.graph;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.lcd;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messages;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.client;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.progress;
@@ -29,7 +30,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
                 new ShowOwnerReportHandler<BonusReport>(MessageType.ShowBonusReport, CthBonusClient.Cache,
                     () => MyAPIGateway.Session.GameplayFrameCounter),
                 new ShowOwnerReportHandler<CaptureProgressReport>(MessageType.ShowCaptureProgressReport,
-                    CthCaptureProgressClient.Cache, () => MyAPIGateway.Session.GameplayFrameCounter)
+                    CthCaptureProgressClient.Cache, () => MyAPIGateway.Session.GameplayFrameCounter),
+                new ShowOwnerReportHandler<LeaderboardReport>(MessageType.ShowLeaderboardReport,
+                    CthLeaderboardClient.Cache, () => MyAPIGateway.Session.GameplayFrameCounter)
             });
 
         private readonly GraphTerminalActions _graphActions = new GraphTerminalActions();
@@ -87,6 +90,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
             CthGraphClient.PanelStates.Clear();
             CthBonusClient.Cache.Clear();
             CthCaptureProgressClient.Cache.Clear();
+            CthLeaderboardClient.Cache.Clear();
         }
 
         private void HandleChatCommand(

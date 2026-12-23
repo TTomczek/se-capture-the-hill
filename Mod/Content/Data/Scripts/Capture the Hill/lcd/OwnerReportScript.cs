@@ -70,6 +70,26 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.lcd
             var report = _cache.Get(ownerId, now);
             var viewportSize = _surface.SurfaceSize;
             var offset = (_surface.TextureSize - viewportSize) / 2f;
+
+            using (var frame = _surface.DrawFrame())
+            {
+                var background = MySprite.CreateSprite("SquareSimple", offset + viewportSize / 2, viewportSize);
+                background.Color = BackgroundColor;
+                frame.Add(background);
+
+                AddContent(frame, report, offset, viewportSize, now);
+            }
+        }
+
+        /// <summary>Draws the report on top of the background; by default as scrolling text rows.</summary>
+        /// <param name="report">Null while the first report is loading.</param>
+        protected virtual void AddContent(
+            MySpriteDrawFrame frame,
+            TReport report,
+            Vector2 offset,
+            Vector2 viewportSize,
+            int now
+        ) {
             if (_rows == null || report != _rowsReport || viewportSize.X != _rowsWidth)
             {
                 _rows = TextRowLayout.Wrap(report == null ? new[] { "Loading..." } : report.GetDisplayRows(),
@@ -82,18 +102,11 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.lcd
             var visibleRows = Math.Max(1, (int)((viewportSize.Y - 2 * Padding) / LineHeight));
             var first = _scroller.GetOffset(rows.Count, visibleRows, now);
 
-            using (var frame = _surface.DrawFrame())
+            for (var i = first; i < rows.Count && i < first + visibleRows; i++)
             {
-                var background = MySprite.CreateSprite("SquareSimple", offset + viewportSize / 2, viewportSize);
-                background.Color = BackgroundColor;
-                frame.Add(background);
-
-                for (var i = first; i < rows.Count && i < first + visibleRows; i++)
-                {
-                    var text = MySprite.CreateText(rows[i], "White", ForegroundColor, TextScale, TextAlignment.LEFT);
-                    text.Position = offset + new Vector2(Padding, Padding + (i - first) * LineHeight);
-                    frame.Add(text);
-                }
+                var text = MySprite.CreateText(rows[i], "White", ForegroundColor, TextScale, TextAlignment.LEFT);
+                text.Position = offset + new Vector2(Padding, Padding + (i - first) * LineHeight);
+                frame.Add(text);
             }
         }
     }

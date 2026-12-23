@@ -157,6 +157,17 @@ Use this catalog to verify integration and player-visible behavior that requires
 
 **Expected result:** Help lists the leaderboard command and `lb` alias. Both commands show the current leaderboard and points-to-win value to the requesting player. The server broadcasts the leaderboard to all connected players every 30 minutes.
 
+### Leaderboard LCD shows the current round
+
+**Preconditions:** An LCD panel on a grid owned by a Faction A member, and at least one other faction with points.
+
+**Steps:**
+1. Select `Capture the Hill: Leaderboard` as the panel's script while Faction A has no points.
+2. Let factions score, then use a panel too small for the whole list.
+3. End the round and observe the panel during the ceasefire.
+
+**Expected result:** A centered heading, round number, points to win and divider are shown. Factions are ordered by points, the top three names are gold, silver and bronze, and Faction A is listed (even with zero points) and bold. Only overflowing faction rows scroll, one row per second in alternating directions. During the ceasefire only "No active round" is shown.
+
 ## Connection-graph LCD
 
 ### 14. The LCD shows only discovered graph information with faction-relative states

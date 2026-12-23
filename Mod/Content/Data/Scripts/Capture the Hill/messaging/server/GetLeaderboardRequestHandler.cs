@@ -26,7 +26,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server
         public bool IsResponsibleFor(
             MessageType type
         ) {
-            return type == MessageType.GetLeaderboardRequest;
+            return type == MessageType.GetLeaderboardRequest || type == MessageType.GetLeaderboardReportRequest;
         }
 
         public void HandleMessage(
@@ -34,6 +34,12 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server
             CthMessage message,
             ulong senderPlayerId
         ) {
+            if (message.Type == MessageType.GetLeaderboardReportRequest)
+            {
+                ReplyToPanel(message.Data, senderPlayerId);
+                return;
+            }
+
             try
             {
                 CthLogger.Info($"Handling leaderboard request from senderPlayerId: {senderPlayerId}");
@@ -52,6 +58,64 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server
                 CthLogger.Error($"Error handling leaderboard request: {ex.Message}");
                 CthLogger.Error(ex.StackTrace);
             }
+        }
+
+        // The request carries the identity of the grid owner; everyone who can see the panel may see the report.
+        private void ReplyToPanel(
+            string data,
+            ulong senderPlayerId
+        ) {
+            try
+            {
+                long ownerIdentityId;
+                if (!long.TryParse(data, out ownerIdentityId))
+                {
+                    CthLogger.Warning(
+                        $"Ignoring leaderboard panel request from {senderPlayerId}: invalid owner id '{data}'.");
+                    return;
+                }
+
+                LeaderboardReport report;
+                try
+                {
+                    report = BuildReport(ownerIdentityId);
+                }
+                catch (Exception ex)
+                {
+                    CthLogger.Error($"Error collecting the leaderboard for owner {ownerIdentityId}: {ex}");
+                    report = new LeaderboardReport { Status = LeaderboardStatus.Unavailable };
+                }
+
+                report.OwnerIdentityId = ownerIdentityId;
+                var payload = Convert.ToBase64String(_apiGatewayProvider.SerializeToBinary(report));
+                _apiGatewayProvider.SendMessageTo(NetworkChannels.ServerToClient,
+                    new CthMessage(MessageType.ShowLeaderboardReport, payload), senderPlayerId);
+                CthLogger.Debug($"Sent leaderboard of owner {ownerIdentityId} to {senderPlayerId}.");
+            }
+            catch (Exception ex)
+            {
+                CthLogger.Error($"Error handling leaderboard panel request from {senderPlayerId}: {ex}");
+            }
+        }
+
+        private LeaderboardReport BuildReport(
+            long ownerIdentityId
+        ) {
+            if (_gameStateAccessor.HasLoadFailed)
+            {
+                return new LeaderboardReport { Status = LeaderboardStatus.Unavailable };
+            }
+
+            var round = _gameStateAccessor.GetRoundState();
+            if (round == null || round.RoundNumber == 0 || round.CeasefireEndUtcTicks != 0)
+            {
+                return new LeaderboardReport { Status = LeaderboardStatus.NoActiveRound };
+            }
+
+            var gridFaction = _apiGatewayProvider.TryGetPlayerFaction(ownerIdentityId);
+            return LeaderboardReport.ForRound(round.RoundNumber, _configuration.PointsForFactionToWin,
+                _gameStateAccessor.GetPointsPerFaction(), gridFaction?.FactionId ?? 0,
+                factionId => _apiGatewayProvider.TryGetFactionById(factionId)?.Name);
         }
     }
 }

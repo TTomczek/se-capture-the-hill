@@ -21,7 +21,7 @@ ID|Status
 0011|Implemented
 0012|Implemented
 0013|Implemented
-0014|Not implemented
+0014|Implemented
 0015|Implemented
 0016|Implemented
 
@@ -133,7 +133,7 @@ This section contains the detailed descriptions of the requirements for the mod.
 #### 0014, Leaderboard LCD script, 2026-12-20
 
     The mod provides a separate script that can be selected on LCD panels and displays the current leaderboard. During an active round, show the centered heading "Leaderboard", followed by the current round number and the total points threshold to win, then a horizontal divider.
-    Below the divider, list participating factions with positive points, ordered by points from highest to lowest; order factions with equal points alphabetically by faction name. Also include the faction of the LCD's grid if it is participating, even when it has zero points. Show each faction's points, color the first three faction names gold, silver and bronze respectively, and render the LCD grid's faction name in bold.
+    Below the divider, list factions with positive points, ordered by points from highest to lowest; order factions with equal points alphabetically by faction name. Always include the faction of the LCD's grid, even when it has zero points. Show each faction's points, color the first three faction names gold, silver and bronze respectively, and render the LCD grid's faction name in bold.
     If the faction list exceeds the available height below the divider, scroll the faction rows down one row per second, reversing direction at each end. If the list fits, do not scroll.
     When no round is active, show "No active round" and no faction list. During an active round with no factions qualifying for the list, show "No faction scores yet" below the divider.
 

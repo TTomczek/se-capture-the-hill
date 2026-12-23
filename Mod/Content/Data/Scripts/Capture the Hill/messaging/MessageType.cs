@@ -13,6 +13,8 @@
         GetCaptureProgressReportRequest,
         ShowCaptureProgressReport,
         GetCaptureProgressRequest,
-        GetRoundStatusRequest
+        GetRoundStatusRequest,
+        GetLeaderboardReportRequest,
+        ShowLeaderboardReport
     }
 }
