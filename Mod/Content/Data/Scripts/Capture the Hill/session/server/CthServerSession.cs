@@ -2,17 +2,15 @@
 using System.Collections.Generic;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
-using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.round;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
-using Sandbox.Game.Entities;
 using Sandbox.ModAPI;
 using VRage.Game.Components;
 using VRage.Utils;
-using IMyEntity = VRage.ModAPI.IMyEntity;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
 {
@@ -26,6 +24,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
         private ServerMessageHandler _serverMessageHandler;
 
         public bool IsServer { get; private set; }
+        public RoundService RoundService { get; private set; }
         public static CthServerSession Instance { get; private set; }
 
         public override void LoadData() {
@@ -49,6 +48,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
                 throw new InvalidOperationException("Mod configuration was not available after loading.");
             }
 
+            RoundService = new RoundService(_apiGatewayProvider, _gameStateAccessor, configuration,
+                () => CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(_apiGatewayProvider.GetPlanets(),
+                    _definitionManager, _apiGatewayProvider, _gameStateAccessor, configuration));
             InstantiateMessageHandler(_apiGatewayProvider, _gameStateAccessor, configuration);
             _gameStateAccessor.LoadState();
             _apiGatewayProvider.RegisterSecureMessageHandler(NetworkChannels.ClientToServer,
@@ -66,7 +68,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
                 new GetGraphSnapshotRequestHandler(apiGatewayProvider, gameStateAccessor, configuration,
                     new GraphGeometryProvider(apiGatewayProvider)),
                 new BonusRequestHandler(apiGatewayProvider, gameStateAccessor),
-                new CaptureProgressRequestHandler(apiGatewayProvider, gameStateAccessor, configuration)
+                new CaptureProgressRequestHandler(apiGatewayProvider, gameStateAccessor, configuration),
+                new RoundStatusRequestHandler(RoundService)
             });
         }
 
@@ -78,21 +81,30 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
 
             CthLogger.Info("Setting up server session...");
 
-            var planets = new HashSet<IMyEntity>();
-            MyAPIGateway.Entities.GetEntities(planets, e => e is MyPlanet);
-
             try
             {
-                ModConfiguration configuration;
-                ModConfiguration.TryGetLoaded(out configuration);
-                List<CthPlanetInfo> planetInfos = CthPlanetInfo.FromIMyEntities(new List<IMyEntity>(planets));
-                CaptureBaseSpawner.CheckAndCreateBasesIfNeeded(planetInfos, _definitionManager, _apiGatewayProvider,
-                    _gameStateAccessor, configuration);
+                RoundService.Start();
             }
             catch (Exception ex)
             {
-                CthLogger.Error($"Error checking and creating capture bases: {ex.Message}");
-                CthLogger.Error(ex.StackTrace);
+                CthLogger.Error($"Error starting the round: {ex}");
+            }
+        }
+
+        // Saving together with the world keeps the state consistent with credit balances and base grids.
+        public override void SaveData() {
+            if (!IsServer)
+            {
+                return;
+            }
+
+            try
+            {
+                _gameStateAccessor.SaveState();
+            }
+            catch (Exception ex)
+            {
+                CthLogger.Error($"Error saving game state: {ex}");
             }
         }
 

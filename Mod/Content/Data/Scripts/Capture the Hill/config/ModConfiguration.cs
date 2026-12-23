@@ -44,6 +44,10 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config
 
         public int PointsForFactionToWin = 2500;
 
+        // Text so that an invalid value can be reported instead of failing the whole configuration load.
+        public string RoundPrizeCredits = "2000000";
+        public string CeasefireDurationMinutes = "30";
+
         public int SmallPlanetPluralityPointsPerMinute = 1;
         public int SmallPlanetFullControlPointsPerMinute = 5;
         public int MediumPlanetPluralityPointsPerMinute = 2;

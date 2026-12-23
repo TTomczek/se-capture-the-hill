@@ -39,7 +39,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server
                 CthLogger.Info($"Handling leaderboard request from senderPlayerId: {senderPlayerId}");
 
                 var leaderboardString = LeaderboardMessage.GetLeaderboardMessage(_apiGatewayProvider, _configuration,
-                    _gameStateAccessor.GetPointsPerFaction());
+                    _gameStateAccessor.GetPointsPerFaction(), _gameStateAccessor.GetRoundState().RoundNumber);
 
                 var responseMessage = new CthMessage(MessageType.ShowMessageToPlayer, leaderboardString);
                 apiGatewayProvider.SendMessageTo(NetworkChannels.ServerToClient,

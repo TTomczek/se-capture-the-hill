@@ -93,21 +93,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
                 _instance.PointsPerFaction[factionId] = 0;
             }
 
-            var currentPoints = _instance.PointsPerFaction[factionId];
-            if (currentPoints >= configuration.PointsForFactionToWin)
-            {
-                return;
-            }
-
-            var remainingPoints = configuration.PointsForFactionToWin - currentPoints;
-            if (points >= remainingPoints)
-            {
-                _instance.PointsPerFaction[factionId] = configuration.PointsForFactionToWin;
-            }
-            else
-            {
-                _instance.PointsPerFaction[factionId] = currentPoints + points;
-            }
+            // Not capped at the win threshold: the highest total decides between factions reaching it together.
+            _instance.PointsPerFaction[factionId] =
+                (int)Math.Min(int.MaxValue, (long)_instance.PointsPerFaction[factionId] + points);
         }
 
         public int GetPointsForFaction(
@@ -171,6 +159,32 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
 
             // Saves from before requirement 0010 deserialize without links
             return _instance.PlanetLinks ?? (_instance.PlanetLinks = new Dictionary<string, List<string>>());
+        }
+
+        public RoundState GetRoundState() {
+            if (_instance == null)
+            {
+                CthLogger.Error("GameStateAccessor: _instance is null in GetRoundState");
+                return new RoundState();
+            }
+
+            // Protobuf leaves empty collections of older saves unset
+            var round = _instance.Round ?? (_instance.Round = new RoundState());
+            if (round.RetainedBonusBases == null)
+            {
+                round.RetainedBonusBases = new List<CaptureBaseData>();
+            }
+
+            if (round.PendingPrizeShares == null)
+            {
+                round.PendingPrizeShares = new Dictionary<long, long>();
+            }
+
+            return round;
+        }
+
+        public void ClearBaseDiscoveries() {
+            _instance?.BasePlayerDiscovered.Clear();
         }
 
         public long GetWinnerFactionId() {

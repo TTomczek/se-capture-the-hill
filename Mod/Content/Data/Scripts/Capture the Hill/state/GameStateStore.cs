@@ -23,5 +23,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
         // Interplanetary links: source planet name -> destination planet names (requirement 0010)
         [ProtoMember(5)] public Dictionary<string, List<string>> PlanetLinks =
             new Dictionary<string, List<string>>();
+
+        [ProtoMember(6)] public RoundState Round = new RoundState();
     }
 }

@@ -12,6 +12,7 @@
         GetBonusesRequest,
         GetCaptureProgressReportRequest,
         ShowCaptureProgressReport,
-        GetCaptureProgressRequest
+        GetCaptureProgressRequest,
+        GetRoundStatusRequest
     }
 }

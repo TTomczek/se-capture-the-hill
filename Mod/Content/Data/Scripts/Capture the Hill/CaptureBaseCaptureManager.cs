@@ -11,6 +11,7 @@ using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messages;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.round;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state;
 
 namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
@@ -31,12 +32,16 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
 
         private readonly HashSet<string> _reportedNotificationFailures = new HashSet<string>();
         private bool _administratorLookupFailureLogged;
+        private readonly RoundService _roundService;
 
         public CaptureBaseCaptureManager(
             IApiGatewayProvider apiGatewayProvider,
             IGameStateAccessorProvider gameStateProvider,
-            ModConfiguration configuration
+            ModConfiguration configuration,
+            RoundService roundService = null
         ) {
+            _roundService = roundService ??
+                            new RoundService(apiGatewayProvider, gameStateProvider, configuration, () => { });
             _apiGatewayProvider = apiGatewayProvider;
             _gameStateProvider = gameStateProvider;
             _configuration = configuration;
@@ -47,6 +52,11 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             }
 
             foreach (var issue in new SpecialBaseSettings(configuration).Issues)
+            {
+                _invalidScoringSettingWarnings[issue.Key] = issue.Value;
+            }
+
+            foreach (var issue in new RoundSettings(configuration).Issues)
             {
                 _invalidScoringSettingWarnings[issue.Key] = issue.Value;
             }
@@ -175,6 +185,11 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
 
         public void UpdatePoints() {
             NotifyPendingAdministratorWarnings();
+            if (!_roundService.IsRoundActive)
+            {
+                return;
+            }
+
             var basesPerPlanet = _gameStateProvider.GetAllBasesPerPlanet();
             var planets = _apiGatewayProvider.GetPlanets() ?? new List<CthPlanetInfo>();
             foreach (var basesOfPlanetEntry in basesPerPlanet)
@@ -223,7 +238,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
 
         public void PrintLeaderboard() {
             var leaderboardString = LeaderboardMessage.GetLeaderboardMessage(_apiGatewayProvider, _configuration,
-                _gameStateProvider.GetPointsPerFaction());
+                _gameStateProvider.GetPointsPerFaction(), _gameStateProvider.GetRoundState()?.RoundNumber ?? 0);
             SendToAllPlayer.SendToAllPlayers(_apiGatewayProvider, leaderboardString);
         }
 
@@ -234,22 +249,19 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                 return;
             }
 
-            var winningFaction = allPointsOfFactions
-                .Where((l, r) => l.Value >= _configuration.PointsForFactionToWin)
-                .Select((entry) => entry.Key)
-                .FirstOrDefault(factionId => FactionUtils.GetFactionNameById(_apiGatewayProvider, factionId) != "N/A");
+            var finishers = allPointsOfFactions
+                .Where(entry => entry.Value >= _configuration.PointsForFactionToWin &&
+                                FactionUtils.GetFactionNameById(_apiGatewayProvider, entry.Key) != "N/A")
+                .ToList();
 
-            if (winningFaction == 0)
+            if (finishers.Count == 0)
             {
                 return;
             }
 
-            var factionName = FactionUtils.GetFactionNameById(_apiGatewayProvider, winningFaction);
-
-            _gameStateProvider.SetWinnerFactionId(winningFaction);
-            var winMessage = $"\n### {factionName} wins the game! ###\n";
-            SendToAllPlayer.SendToAllPlayers(_apiGatewayProvider, winMessage);
-            CthLogger.Info($"{factionName} wins");
+            var highest = finishers.Max(entry => entry.Value);
+            var leaders = finishers.Where(entry => entry.Value == highest).ToList();
+            _roundService.EndRound(leaders.Count == 1 ? leaders[0].Key : 0);
         }
 
         private void AwardPoints(

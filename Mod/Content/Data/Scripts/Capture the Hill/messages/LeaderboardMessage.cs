@@ -11,9 +11,11 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messages
         public static string GetLeaderboardMessage(
             IApiGatewayProvider apiGatewayProvider,
             ModConfiguration configuration,
-            Dictionary<long, int> leaderboard
+            Dictionary<long, int> leaderboard,
+            int roundNumber
         ) {
             var leaderboardString = "\n### Leaderboard ###\n";
+            leaderboardString += $"Round: {roundNumber}\n";
             leaderboardString += $"Points to win: {configuration.PointsForFactionToWin}\n";
             leaderboardString += "-------------------\n";
 

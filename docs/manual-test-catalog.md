@@ -135,7 +135,7 @@ Use this catalog to verify integration and player-visible behavior that requires
 
 **Expected result:** Neither tied faction receives plurality points for that planet during the cycle.
 
-### 12. Reaching the win threshold announces a winner and stops further scoring
+### 12. Reaching the win threshold ends the round
 
 **Preconditions:** Configure a low positive `PointsForFactionToWin` and positive scoring for the test planet. Only one faction should be positioned to reach the threshold.
 
@@ -144,7 +144,7 @@ Use this catalog to verify integration and player-visible behavior that requires
 2. Wait for the cycle and observe server chat.
 3. Check the leaderboard, then wait through one more points-award cycle.
 
-**Expected result:** The winning faction is announced when it reaches the threshold. Its score is capped at the win threshold, and later cycles do not award more points.
+**Expected result:** The winning faction is announced with the round number and prize, all capture base grids disappear, and later cycles award no points during the ceasefire.
 
 ### 13. Chat leaderboard works on request and broadcasts periodically
 
@@ -250,4 +250,18 @@ Use this catalog to verify integration and player-visible behavior that requires
 4. Enter `/cth bases` without a faction, then in a faction that has discovered no base.
 
 **Expected result:** Only discovered bases are listed, owned ones first with `Defend`, others with `Attack`, each with its meter to one decimal or `Not captured` at 0.0%. The LCD updates within 10 seconds and scrolls one row per second, bouncing at each end, only when rows overflow; the chat reply is a single private message with current values. The last cases show `Join a faction` and `No known bases`.
+
+## Rounds
+
+### 22. Round end pays the prize and the next round starts
+
+**Preconditions:** A dedicated server with a low `PointsForFactionToWin` and `CeasefireDurationMinutes` of 7. The winning faction has one online and one offline member and owns a special base.
+
+**Steps:**
+1. Note both members' balances and let the faction win.
+2. Check chat, the world, `/cth bonuses` and balances (the offline member after rejoining).
+3. Join with another client during the ceasefire.
+4. Restart the server, then wait for the ceasefire to end.
+
+**Expected result:** The prize is split between the members exactly once, the remainder going to the leader. All base grids and their GPS markers (also those of the offline member) are removed, other GPS markers stay, and the winner keeps its bonuses. The joining client sees the ceasefire status. The ceasefire time survives the restart, a reminder appears 5 minutes before the end, then Round 2 is announced with new neutral bases on every planet, zero points and no old bonuses. `/cth lb` shows the round number.
 

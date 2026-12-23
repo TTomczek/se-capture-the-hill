@@ -101,5 +101,23 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider
         List<CthPlayer> GetAdministrators();
 
         List<CthPlanetInfo> GetPlanets();
+
+        List<CthEntity> GetGrids();
+
+        List<long> GetIdentityIds();
+
+        List<CthGps> GetGpsList(
+            long identityId
+        );
+
+        void RemoveGps(
+            long identityId,
+            int gpsHash
+        );
+
+        void RequestChangeBalance(
+            long identityId,
+            long amount
+        );
     }
 }

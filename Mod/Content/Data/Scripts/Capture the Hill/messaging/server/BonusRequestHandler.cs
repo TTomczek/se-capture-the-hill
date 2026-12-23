@@ -121,7 +121,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.messaging.server
 
             return _gameStateAccessor.HasLoadFailed
                 ? new BonusReport { Status = BonusReportStatus.Unavailable }
-                : BonusReport.ForFaction(faction.FactionId, _gameStateAccessor.GetAllBasesPerPlanet());
+                : BonusReport.ForFaction(faction.FactionId, BonusBases.Get(_gameStateAccessor));
         }
     }
 }

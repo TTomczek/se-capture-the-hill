@@ -41,7 +41,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
                 try
                 {
                     _captureBaseCaptureManager = new CaptureBaseCaptureManager(
-                        _apiGatewayProvider, _gameStateAccessor, configuration);
+                        _apiGatewayProvider, _gameStateAccessor, configuration, serverSession.RoundService);
                 }
                 catch (Exception ex)
                 {
@@ -57,11 +57,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
                 return;
             }
 
-            if (_gameStateAccessor.GetWinnerFactionId() != 0)
-            {
-                return;
-            }
-
+            UpdateRound(serverSession, _ticks);
             RunEverySecond(_ticks);
             RunEveryMinute(_ticks);
             RunEvery30Minutes(_ticks);
@@ -75,6 +71,25 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
             else
             {
                 _ticks++;
+            }
+        }
+
+        private static void UpdateRound(
+            CthServerSession serverSession,
+            uint ticks
+        ) {
+            if (ticks % 60 != 0)
+            {
+                return;
+            }
+
+            try
+            {
+                serverSession.RoundService.Update();
+            }
+            catch (Exception ex)
+            {
+                CthLogger.Error($"Error updating the round: {ex}");
             }
         }
 

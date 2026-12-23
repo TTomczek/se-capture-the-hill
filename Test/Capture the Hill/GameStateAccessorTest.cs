@@ -9,10 +9,10 @@ namespace CaptureTheHillTest.Capture_the_Hill
     public sealed class GameStateAccessorTest
     {
         /**
-         * Test that adding points caps a faction at the win threshold and leaves an already capped score unchanged.
+         * Test that totals are kept beyond the win threshold, so the highest finisher can be determined.
          */
         [TestMethod]
-        public void AddPointsToFaction_WhenAwardExceedsWinThreshold_ClampsScoreToThreshold() {
+        public void AddPointsToFaction_WhenAwardExceedsWinThreshold_KeepsFullTotal() {
             // Arrange
             var state = new GameStateStore
             {
@@ -26,7 +26,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
             accessor.AddPointsToFaction(1, 1, configuration);
 
             // Assert
-            Assert.AreEqual(10, accessor.GetPointsForFaction(1));
+            Assert.AreEqual(14, accessor.GetPointsForFaction(1));
         }
     }
 }

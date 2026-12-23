@@ -1,6 +1,22 @@
 # se-capture-the-hill
 A Capture the Hill Gamemode mod for Space Engineers
 
+## Rounds
+
+The game is played in rounds. When a faction reaches `PointsForFactionToWin`, the highest total wins (a tie is a draw), all capture bases are removed and a ceasefire begins. The next round starts with new bases and zero points. The winner keeps its special base bonuses during the ceasefire.
+
+Settings in `CaptureTheHillConfig.xml`:
+
+- `RoundPrizeCredits`: credits split among the winning faction's members, default 2000000; 0 disables the prize.
+- `CeasefireDurationMinutes`: real time, also elapsing while the server is offline, default 30; 0 starts the next round immediately.
+
+Invalid values count as 0.
+
+Limitations:
+
+- A save from before rounds existed starts a fresh Round 1, removing old bases and points.
+- Credits for offline players cannot be verified and are assumed successful for existing players.
+
 ## Special capture bases
 
 Some capture bases are special and grant their owning faction a bonus. Bonuses stack additively.

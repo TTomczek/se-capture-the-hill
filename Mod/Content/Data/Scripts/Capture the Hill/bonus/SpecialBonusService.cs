@@ -27,7 +27,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.bonus
         }
 
         public void Update() {
-            var bonuses = FactionBonuses.FromBases(_gameState.GetAllBasesPerPlanet());
+            var bonuses = FactionBonuses.FromBases(BonusBases.Get(_gameState));
             var description = bonuses.Describe();
             if (description != _lastBonuses)
             {

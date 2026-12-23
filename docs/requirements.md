@@ -20,7 +20,7 @@ ID|Status
 0010|Implemented
 0011|Implemented
 0012|Implemented
-0013|Not implemented
+0013|Implemented
 0014|Not implemented
 0015|Implemented
 0016|Implemented

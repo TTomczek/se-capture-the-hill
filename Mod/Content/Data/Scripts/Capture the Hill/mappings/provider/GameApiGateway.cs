@@ -202,5 +202,37 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider
             MyAPIGateway.Entities.GetEntities(planets, entity => entity is MyPlanet);
             return CthPlanetInfo.FromIMyEntities(new List<IMyEntity>(planets));
         }
+
+        public List<CthEntity> GetGrids() {
+            var grids = new List<CthEntity>();
+            GetEntities(grids, entity => entity is IMyCubeGrid);
+            return grids;
+        }
+
+        public List<long> GetIdentityIds() {
+            var identities = new List<IMyIdentity>();
+            MyAPIGateway.Players.GetAllIdentites(identities);
+            return identities.ConvertAll(identity => identity.IdentityId);
+        }
+
+        public List<CthGps> GetGpsList(
+            long identityId
+        ) {
+            return MyAPIGateway.Session.GPS.GetGpsList(identityId).ConvertAll(CthGps.FromIMyGps);
+        }
+
+        public void RemoveGps(
+            long identityId,
+            int gpsHash
+        ) {
+            MyAPIGateway.Session.GPS.RemoveGps(identityId, gpsHash);
+        }
+
+        public void RequestChangeBalance(
+            long identityId,
+            long amount
+        ) {
+            MyAPIGateway.Players.RequestChangeBalance(identityId, amount);
+        }
     }
 }

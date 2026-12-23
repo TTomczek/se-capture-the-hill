@@ -54,7 +54,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.spawner
             }
 
             var existingBases = new List<CthEntity>();
-            apiGateway.GetEntities(existingBases, e => e is MyCubeGrid && e.Name.Contains("-capture-base"));
+            // Bases removed at the end of a round stay listed until the game has closed them
+            apiGateway.GetEntities(existingBases,
+                e => e is MyCubeGrid && !e.MarkedForClose && e.Name.Contains("-capture-base"));
 
             foreach (var planetInfo in planets)
             {

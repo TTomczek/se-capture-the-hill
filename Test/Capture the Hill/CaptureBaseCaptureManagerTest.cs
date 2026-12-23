@@ -830,6 +830,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 }
             });
             state.Setup(s => s.GetPointsPerFaction()).Returns(new Dictionary<long, int> { { 7, 5 } });
+            state.Setup(s => s.GetRoundState()).Returns(new RoundState { RoundNumber = 1 });
             var player = new CthPlayer { SteamUserId = 123 };
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
             apiGatewayMock.Setup(api => api.GetPlanets()).Returns(new List<CthPlanetInfo>
@@ -858,7 +859,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 NetworkChannels.ServerToClient,
                 It.Is<CthMessage>(message =>
                     message.Type == MessageType.ShowMessageToPlayer &&
-                    message.Data == "\n### Winning Faction wins the game! ###\n"),
+                    message.Data == "\n### Winning Faction wins round 1! ###\nPrize: 2000000 credits.\n"),
                 123), Times.Once);
         }
 
@@ -1146,6 +1147,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 { 2, 20 },
                 { 3, 5 }
             });
+            state.Setup(s => s.GetRoundState()).Returns(new RoundState { RoundNumber = 4 });
 
             var player = new CthPlayer { SteamUserId = 123 };
             var apiGatewayMock = new Mock<IApiGatewayProvider>();
@@ -1176,7 +1178,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 It.Is<CthMessage>(message =>
                     message.Type == MessageType.ShowMessageToPlayer &&
                     message.Data ==
-                    "\n### Leaderboard ###\nPoints to win: 5\n-------------------\n" +
+                    "\n### Leaderboard ###\nRound: 4\nPoints to win: 5\n-------------------\n" +
                     "Second Faction: 20 points\nFirst Faction: 10 points\n"),
                 123), Times.Once);
         }
@@ -1207,7 +1209,7 @@ namespace CaptureTheHillTest.Capture_the_Hill
                 It.Is<CthMessage>(message =>
                     message.Type == MessageType.ShowMessageToPlayer &&
                     message.Data ==
-                    "\n### Leaderboard ###\nPoints to win: 5\n-------------------\nNo points scored yet.\n"),
+                    "\n### Leaderboard ###\nRound: 0\nPoints to win: 5\n-------------------\nNo points scored yet.\n"),
                 123), Times.Once);
         }
 

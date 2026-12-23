@@ -48,6 +48,10 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
 
         Dictionary<string, List<string>> GetPlanetLinks();
 
+        RoundState GetRoundState();
+
+        void ClearBaseDiscoveries();
+
         long GetWinnerFactionId();
 
         void SetWinnerFactionId(

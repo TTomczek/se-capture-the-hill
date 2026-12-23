@@ -64,6 +64,13 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
             var welcomeMessage =
                 "\nWelcome to Capture the Hill!\nJoin or create faction and explore some planets to start!\nHappy hunting, Space Engineer!\nFor a list of commands, type /cth help";
             _apiGatewayProvider.ShowMessage("CTH", welcomeMessage);
+
+            if (_isClient)
+            {
+                var request = new CthMessage(MessageType.GetRoundStatusRequest, "");
+                MyAPIGateway.Multiplayer.SendMessageToServer(NetworkChannels.ClientToServer,
+                    MyAPIGateway.Utilities.SerializeToBinary(request));
+            }
         }
 
         protected override void UnloadData() {
