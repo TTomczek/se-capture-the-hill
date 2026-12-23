@@ -18,7 +18,6 @@ using VRageMath;
 namespace CaptureTheHillTest.Capture_the_Hill
 {
     [TestClass]
-    [DoNotParallelize]
     public sealed class SpecialBaseTest
     {
         private const string GroundPrefab = "cth-capture-base-ground";
