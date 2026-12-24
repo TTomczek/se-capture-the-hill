@@ -28,7 +28,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.lcd
 
         private List<string> _rows;
         private TReport _rowsReport;
-        private float _rowsWidth;
+        private Vector2 _rowsSize;
 
         public override ScriptUpdate NeedsUpdate => ScriptUpdate.Update10;
 
@@ -90,24 +90,42 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.lcd
             Vector2 viewportSize,
             int now
         ) {
-            if (_rows == null || report != _rowsReport || viewportSize.X != _rowsWidth)
+            var visibleRows = Math.Max(1, (int)((viewportSize.Y - 2 * Padding) / LineHeight));
+            if (_rows == null || report != _rowsReport || viewportSize != _rowsSize)
             {
-                _rows = TextRowLayout.Wrap(report == null ? new[] { "Loading..." } : report.GetDisplayRows(),
-                    (int)((viewportSize.X - 2 * Padding) / CharWidth));
+                _rows = LayoutRows(report == null ? new[] { "Loading..." } : report.GetDisplayRows(),
+                    (int)((viewportSize.X - 2 * Padding) / CharWidth), visibleRows);
                 _rowsReport = report;
-                _rowsWidth = viewportSize.X;
+                _rowsSize = viewportSize;
             }
 
             var rows = _rows;
-            var visibleRows = Math.Max(1, (int)((viewportSize.Y - 2 * Padding) / LineHeight));
             var first = _scroller.GetOffset(rows.Count, visibleRows, now);
 
             for (var i = first; i < rows.Count && i < first + visibleRows; i++)
             {
-                var text = MySprite.CreateText(rows[i], "White", ForegroundColor, TextScale, TextAlignment.LEFT);
-                text.Position = offset + new Vector2(Padding, Padding + (i - first) * LineHeight);
-                frame.Add(text);
+                AddTextRow(frame, rows[i], offset, i - first);
             }
+        }
+
+        /// <summary>Turns the report rows into text lines; lines beyond the visible ones are scrolled.</summary>
+        protected virtual List<string> LayoutRows(
+            IList<string> rows,
+            int maxChars,
+            int visibleRows
+        ) {
+            return TextRowLayout.Wrap(rows, maxChars);
+        }
+
+        private void AddTextRow(
+            MySpriteDrawFrame frame,
+            string row,
+            Vector2 offset,
+            int line
+        ) {
+            var text = MySprite.CreateText(row, "White", ForegroundColor, TextScale, TextAlignment.LEFT);
+            text.Position = offset + new Vector2(Padding, Padding + line * LineHeight);
+            frame.Add(text);
         }
     }
 }

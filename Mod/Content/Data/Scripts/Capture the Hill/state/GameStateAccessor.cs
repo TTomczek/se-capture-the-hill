@@ -9,6 +9,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
 {
     public class GameStateAccessor : IGameStateAccessorProvider
     {
+        public const int MaxEvents = 50;
         private const string SaveFileName = "CaptureTheHillGameState.bin";
 
         private GameStateStore _instance;
@@ -181,6 +182,35 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             }
 
             return round;
+        }
+
+        public bool AddEvent(
+            GameEvent gameEvent
+        ) {
+            if (_instance == null)
+            {
+                CthLogger.Error($"GameStateAccessor: _instance is null in AddEvent. Cannot add event {gameEvent.Text}");
+                return false;
+            }
+
+            var events = GetEvents();
+            events.Add(gameEvent);
+            if (events.Count > MaxEvents)
+            {
+                events.RemoveRange(0, events.Count - MaxEvents);
+            }
+
+            return true;
+        }
+
+        public List<GameEvent> GetEvents() {
+            if (_instance == null)
+            {
+                CthLogger.Error("GameStateAccessor: _instance is null in GetEvents");
+                return new List<GameEvent>();
+            }
+
+            return _instance.Events ?? (_instance.Events = new List<GameEvent>());
         }
 
         public void ClearBaseDiscoveries() {

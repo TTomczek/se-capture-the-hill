@@ -17,6 +17,10 @@ Limitations:
 - A save from before rounds existed starts a fresh Round 1, removing old bases and points.
 - Credits for offline players cannot be verified and are assumed successful for existing players.
 
+## Event history
+
+The latest 50 gameplay events (rounds, ceasefires, base attacks, captures and neutralizations) are saved with the world. `/cth events` shows the latest 10; the LCD script `Capture the Hill: Events` shows as many as fit (refreshed every 10 seconds). Times are server-local.
+
 ## Special capture bases
 
 Some capture bases are special and grant their owning faction a bonus. Bonuses stack additively.

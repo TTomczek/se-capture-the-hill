@@ -262,6 +262,19 @@ Use this catalog to verify integration and player-visible behavior that requires
 
 **Expected result:** Only discovered bases are listed, owned ones first with `Defend`, others with `Attack`, each with its meter to one decimal or `Not captured` at 0.0%. The LCD updates within 10 seconds and scrolls one row per second, bouncing at each end, only when rows overflow; the chat reply is a single private message with current values. The last cases show `Join a faction` and `No known bases`.
 
+## Event history
+
+### Events LCD and `/cth events` show the latest events
+
+**Preconditions:** A dedicated server with short capture times, two factions and a player without a faction. LCD panels of different sizes are available.
+
+**Steps:**
+1. Enter `/cth events` in a fresh world and select `Capture the Hill: Events` on the panels.
+2. Let one faction capture a base and the other neutralize and capture it, then end the round and wait out the ceasefire.
+3. Enter `/cth events` without a faction, then restart the server and enter it again.
+
+**Expected result:** A fresh world lists the Round 1 start. Events appear newest first with server date and time, without progress updates. The chat reply is private and has at most 10 events; each panel shows as many as fit without scrolling and updates within 10 seconds. The history survives the restart and round change.
+
 ## Rounds
 
 ### 22. Round end pays the prize and the next round starts

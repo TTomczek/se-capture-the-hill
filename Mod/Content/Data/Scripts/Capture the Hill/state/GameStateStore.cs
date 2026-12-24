@@ -25,5 +25,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
             new Dictionary<string, List<string>>();
 
         [ProtoMember(6)] public RoundState Round = new RoundState();
+
+        // Gameplay event history, oldest first (requirement 0017)
+        [ProtoMember(7)] public List<GameEvent> Events = new List<GameEvent>();
     }
 }

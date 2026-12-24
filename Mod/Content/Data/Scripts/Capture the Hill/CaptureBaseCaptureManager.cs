@@ -33,6 +33,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
         private readonly HashSet<string> _reportedNotificationFailures = new HashSet<string>();
         private bool _administratorLookupFailureLogged;
         private readonly RoundService _roundService;
+        private readonly GameEventLog _eventLog;
 
         public CaptureBaseCaptureManager(
             IApiGatewayProvider apiGatewayProvider,
@@ -45,6 +46,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
             _apiGatewayProvider = apiGatewayProvider;
             _gameStateProvider = gameStateProvider;
             _configuration = configuration;
+            _eventLog = new GameEventLog(gameStateProvider);
             _planetSizeSettings = new PlanetSizeSettings(configuration);
             foreach (var issue in _planetSizeSettings.Issues)
             {
@@ -107,6 +109,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                 {
                     if (cp.CurrentDominatingFaction != cp.PreviousDominatingFaction)
                     {
+                        _eventLog.Record(() =>
+                            $"{GetFactionName(cp.CurrentDominatingFaction)} attacks {cp.BaseDisplayName} of {GetFactionName(cp.CurrentOwningFaction)}");
                         SendToAllPlayerInFaction.SendToAllPlayersInFaction(_apiGatewayProvider,
                             cp.CurrentOwningFaction,
                             $"\n{cp.BaseDisplayName} is being attacked! Defend it!\n");
@@ -124,6 +128,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                     if (cp.CaptureProgress == 0)
                     {
                         var previousOwningFaction = cp.CurrentOwningFaction;
+                        _eventLog.Record(() =>
+                            $"{cp.BaseDisplayName} neutralized, lost by {GetFactionName(previousOwningFaction)}");
                         SendToAllPlayerInFaction.SendToAllPlayersInFaction(_apiGatewayProvider, previousOwningFaction,
                             $"\n{cp.BaseDisplayName} has been lost.\n");
 
@@ -159,9 +165,11 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                         cp.CurrentOwningFaction = cp.CurrentDominatingFaction;
                         cp.FightMode = CaptureBaseFightMode.Defending;
                         CthLogger.Info($"{cp.BaseName} has been captured by faction {cp.CurrentOwningFaction}");
+                        _eventLog.Record(() =>
+                            $"{GetFactionName(cp.CurrentOwningFaction)} captured {cp.BaseDisplayName}");
 
                         SendToAllPlayer.SendToAllPlayers(_apiGatewayProvider,
-                            $"\n{cp.BaseDisplayName} has been captured by {FactionUtils.GetFactionNameById(_apiGatewayProvider, cp.CurrentOwningFaction)}!\n");
+                            $"\n{cp.BaseDisplayName} has been captured by {GetFactionName(cp.CurrentOwningFaction)}!\n");
                         cp.LastNotifiedFaction = cp.CurrentOwningFaction;
                     }
                 }
@@ -178,9 +186,17 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill
                 return;
             }
 
+            _eventLog.Record(() =>
+                $"{GetFactionName(captureBase.CurrentDominatingFaction)} attacks {captureBase.BaseDisplayName}");
             SendToAllPlayer.SendToAllPlayers(_apiGatewayProvider,
-                $"\n{FactionUtils.GetFactionNameById(_apiGatewayProvider, captureBase.CurrentDominatingFaction)} is capturing {captureBase.BaseDisplayName}!\n");
+                $"\n{GetFactionName(captureBase.CurrentDominatingFaction)} is capturing {captureBase.BaseDisplayName}!\n");
             captureBase.LastNotifiedFaction = captureBase.CurrentDominatingFaction;
+        }
+
+        private string GetFactionName(
+            long factionId
+        ) {
+            return FactionUtils.GetFactionNameById(_apiGatewayProvider, factionId);
         }
 
         public void UpdatePoints() {

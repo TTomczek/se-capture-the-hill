@@ -69,7 +69,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.server
                     new GraphGeometryProvider(apiGatewayProvider)),
                 new BonusRequestHandler(apiGatewayProvider, gameStateAccessor),
                 new CaptureProgressRequestHandler(apiGatewayProvider, gameStateAccessor, configuration),
-                new RoundStatusRequestHandler(RoundService)
+                new RoundStatusRequestHandler(RoundService),
+                new EventRequestHandler(apiGatewayProvider, gameStateAccessor)
             });
         }
 

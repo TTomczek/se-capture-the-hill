@@ -24,6 +24,7 @@ ID|Status
 0014|Implemented
 0015|Implemented
 0016|Implemented
+0017|Implemented
 
 ## Requirements descriptions
 This section contains the detailed descriptions of the requirements for the mod. Each requirement has a unique ID, a summary and a date of creation followed by the description.
@@ -152,6 +153,14 @@ This section contains the detailed descriptions of the requirements for the mod.
     List bases owned by the relevant faction first, then sort bases alphabetically by name within the owned and other-base groups. If the relevant grid or player has no faction, show "Join a faction". If the faction has no known bases, show "No known bases".
     If the displayed base rows exceed the available LCD height, scroll the rows down one row per second, reversing direction at each end; if they fit, do not scroll. Use the scrolling behavior defined for the leaderboard LCD script in requirement 0014.
 
+#### 0017, Gameplay event history LCD script and chat command, 2026-12-23
+
+    The mod keeps the latest 50 gameplay events in world-saved state, preserving them across server restarts and round boundaries. When adding an event beyond the limit, discard the oldest event.
+    Record each round start and result (winning faction or draw); each base attack start, capture and neutralization; and each positive-duration ceasefire start and end. Include the relevant round, base and faction names, and the configured ceasefire duration when it starts. Do not create separate events for routine progress updates.
+    Each event is a concise row with a compact server-local date and time. Show rows newest first.
+    The "/cth events" command is available to all players and privately returns the latest 10 events under the heading "Latest Events". If no events exist, show "No events yet" under the heading.
+    The mod provides a selectable LCD panel script with the same heading and event rows. It shows as many of the newest events as fit on the panel; if no events exist, show "No events yet".
+
 ## Ideas
 This section contains ideas for future requirements that are not yet implemented or fully specified.
 
@@ -160,7 +169,7 @@ This section contains ideas for future requirements that are not yet implemented
   * The faction with most bases at the end of the round wins. Round is time limited.
   * The faction with the most points at the end of the round wins. Round is time limited.
   * The first faction to capture the plurality of bases wins. A base can only be captured once per round.
-  * dynamic events like solar flares, asteroid showers, etc. that affect gameplay.
-  * economics buying/selling ships, resources, ammo, intel etc.
-* An activity feed lcd script that shows the latest events in the game mode, like base captures, faction wins, etc.
-* Lcd Script and command to show the current capture progress of bases.
+* Dynamic events like solar flares, asteroid showers, etc. that affect gameplay.
+* Economics buying/selling ships, resources, ammo, intel etc.
+* Faction alliances and diplomacy. Factions can form alliances to share bases and points.
+* I18N for text and time formatting. The mod should support multiple languages and time zones.

@@ -32,7 +32,9 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
                 new ShowOwnerReportHandler<CaptureProgressReport>(MessageType.ShowCaptureProgressReport,
                     CthCaptureProgressClient.Cache, () => MyAPIGateway.Session.GameplayFrameCounter),
                 new ShowOwnerReportHandler<LeaderboardReport>(MessageType.ShowLeaderboardReport,
-                    CthLeaderboardClient.Cache, () => MyAPIGateway.Session.GameplayFrameCounter)
+                    CthLeaderboardClient.Cache, () => MyAPIGateway.Session.GameplayFrameCounter),
+                new ShowOwnerReportHandler<EventReport>(MessageType.ShowEventReport,
+                    CthEventClient.Cache, () => MyAPIGateway.Session.GameplayFrameCounter)
             });
 
         private readonly GraphTerminalActions _graphActions = new GraphTerminalActions();
@@ -41,7 +43,8 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
         {
             new LeaderboardCommand(),
             new BonusesCommand(),
-            new BasesCommand()
+            new BasesCommand(),
+            new EventsCommand()
         };
 
         public override void LoadData() {
@@ -91,6 +94,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.session.client
             CthBonusClient.Cache.Clear();
             CthCaptureProgressClient.Cache.Clear();
             CthLeaderboardClient.Cache.Clear();
+            CthEventClient.Cache.Clear();
         }
 
         private void HandleChatCommand(

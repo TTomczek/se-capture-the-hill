@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.bonus;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.config;
+using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.faction;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.logging;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.models;
 using CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.mappings.provider;
@@ -25,6 +26,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.round
         private readonly RoundSettings _settings;
         private readonly Action _spawnBases;
         private readonly Func<DateTime> _utcNow;
+        private readonly GameEventLog _eventLog;
         private readonly HashSet<long> _reportedFailedShares = new HashSet<long>();
         private int _updatesSincePrizeRetry;
 
@@ -40,6 +42,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.round
             _settings = new RoundSettings(configuration);
             _spawnBases = spawnBases;
             _utcNow = utcNow ?? (() => DateTime.UtcNow);
+            _eventLog = new GameEventLog(gameStateProvider, _utcNow);
 
             foreach (var issue in _settings.Issues.Values)
             {
@@ -131,6 +134,15 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.round
 
             RemoveBases();
             CthLogger.Info($"Round {state.RoundNumber} ended, winning faction: {winnerFactionId}.");
+            _eventLog.Record(() => winnerFactionId == 0
+                ? $"Round {state.RoundNumber} ended in a draw"
+                : $"Round {state.RoundNumber} won by {FactionUtils.GetFactionNameById(_apiGatewayProvider, winnerFactionId)}");
+            if (duration > TimeSpan.Zero)
+            {
+                _eventLog.Record(() =>
+                    $"Ceasefire after round {state.RoundNumber} started ({FormatDuration(duration)})");
+            }
+
             AnnounceResult(state.RoundNumber, winnerFactionId);
 
             if (winnerFactionId != 0)
@@ -168,6 +180,11 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.round
 
         private void StartNextRound() {
             var state = _gameStateProvider.GetRoundState();
+            if (state.CeasefireEndUtcTicks != 0)
+            {
+                _eventLog.Record(() => $"Ceasefire after round {state.RoundNumber} ended");
+            }
+
             state.RoundNumber++;
             state.CeasefireEndUtcTicks = 0;
             state.CeasefireReminderSent = false;
@@ -179,6 +196,7 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.round
             SpawnBases();
 
             CthLogger.Info($"Round {state.RoundNumber} started.");
+            _eventLog.Record(() => $"Round {state.RoundNumber} started");
             Broadcast($"\n### Round {state.RoundNumber} has begun! ###\n");
         }
 

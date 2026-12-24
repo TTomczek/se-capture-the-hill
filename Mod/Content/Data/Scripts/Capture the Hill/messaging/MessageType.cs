@@ -15,6 +15,9 @@
         GetCaptureProgressRequest,
         GetRoundStatusRequest,
         GetLeaderboardReportRequest,
-        ShowLeaderboardReport
+        ShowLeaderboardReport,
+        GetEventReportRequest,
+        ShowEventReport,
+        GetEventsRequest
     }
 }

@@ -50,6 +50,15 @@ namespace CaptureTheHill.Content.Data.Scripts.Capture_the_Hill.state
 
         RoundState GetRoundState();
 
+        /// <summary>Appends to the event history, discarding the oldest events beyond the limit.</summary>
+        /// <returns>False if the event could not be stored.</returns>
+        bool AddEvent(
+            GameEvent gameEvent
+        );
+
+        /// <summary>The event history, oldest first.</summary>
+        List<GameEvent> GetEvents();
+
         void ClearBaseDiscoveries();
 
         long GetWinnerFactionId();
