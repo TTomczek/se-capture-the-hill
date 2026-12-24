@@ -1,5 +1,10 @@
 # Project guidance
 
+## Player wiki
+
+- Keep `docs/wiki/` accurate for implemented player-facing mechanics, commands, bonuses, events, LCD scripts, and operator setup.
+- Update the relevant wiki pages in the same change when those behaviors or their configuration change. Keep the landing page links current, and distinguish inactive or unsupported effects from working behavior.
+
 ## Project constraints
 
 - This is a Space Engineers mod. Keep mod code compatible with .NET Framework 4.8 and C# 6 unless the project targets are deliberately upgraded.
